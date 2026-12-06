@@ -9,7 +9,6 @@ import {
   pipelineBodyFromForm,
   splitName,
 } from "./leads";
-import { readAttribution } from "./attribution";
 
 const form = (fields: Record<string, string>) => {
   const fd = new FormData();
@@ -67,30 +66,6 @@ describe("parseHeardAbout", () => {
     expect(parseHeardAbout("")).toBeUndefined();
     expect(parseHeardAbout("tiktok")).toBeUndefined();
     expect(parseHeardAbout(null)).toBeUndefined();
-  });
-});
-
-describe("readAttribution", () => {
-  const withCookie = (cookie: string) =>
-    new Request("https://weblaud.com/contact", { headers: { Cookie: cookie } });
-  const encode = (value: unknown) => encodeURIComponent(JSON.stringify(value));
-
-  it("reads the first-touch cookie among others", () => {
-    const touch = { utmSource: "linkedin", landingPath: "/vs/in-house-engineers" };
-    expect(readAttribution(withCookie(`a=1; wl_ft=${encode(touch)}; b=2`))).toEqual(touch);
-  });
-
-  it("re-validates the visitor-controlled cookie", () => {
-    const touch = { utmSource: "x".repeat(500), evil: "<script>", referrer: 42 };
-    expect(readAttribution(withCookie(`wl_ft=${encode(touch)}`))).toEqual({
-      utmSource: "x".repeat(100),
-    });
-  });
-
-  it("returns undefined for a missing, empty or garbled cookie", () => {
-    expect(readAttribution(new Request("https://weblaud.com/"))).toBeUndefined();
-    expect(readAttribution(withCookie(`wl_ft=${encode({})}`))).toBeUndefined();
-    expect(readAttribution(withCookie("wl_ft=%7Bnot-json"))).toBeUndefined();
   });
 });
 

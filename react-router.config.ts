@@ -24,10 +24,13 @@ export default {
    * server, set `app.set("trust proxy", true)` there and this can go away.
    */
   allowedActionOrigins: ["weblaud.com", "www.weblaud.com"],
-  // Keep manual Netlify review builds separate from the existing Node release.
-  ...(process.env.WEBLAUD_DEPLOY_TARGET === "netlify"
-    ? { buildDirectory: "build-netlify" }
-    : {}),
+  /**
+   * The browser fetches route manifests lazily from this path. The marketing
+   * site (weblaud-site) uses React Router's default, /__manifest, on the same
+   * domain, so this app needs its own path for nginx to route to it (see
+   * deploy/nginx.conf).
+   */
+  routeDiscovery: { mode: "lazy", manifestPath: "/__dashboard-manifest" },
   /**
    * The React Router v8 behaviours, opted into now so the upgrade is a version
    * bump rather than a migration. A flag left unset is what prints the

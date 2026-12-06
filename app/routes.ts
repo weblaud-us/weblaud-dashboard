@@ -1,39 +1,10 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [
-  index("routes/home.tsx"),
-  route("aboutus", "routes/aboutus.tsx"),
-  route("services", "routes/services.tsx"),
-  route("projects", "routes/projects.tsx"),
-  route("projects/:slug", "routes/projects.$slug.tsx"),
-  // Products Weblaud builds and runs. Data-driven from app/data/products.ts.
-  route("products", "routes/products.tsx"),
-  route("products/:slug", "routes/products.$slug.tsx"),
-  route("calculator", "routes/calculator.tsx"),
-  // Free website audit (lead magnet). The status route is a loader-only
-  // resource route the page polls while Google runs Lighthouse.
-  route("audit", "routes/audit.tsx"),
-  route("audit/status/:id", "routes/audit.status.$id.ts"),
-  route("insights", "routes/insights.tsx"),
-  route("insights/:slug", "routes/insights.$slug.tsx"),
-  route("career", "routes/career.tsx"),
-  route("career/:slug", "routes/career.$slug.tsx"),
-  route("career/:slug/apply", "routes/career.$slug.apply.tsx"),
-  // Intent landing pages (GEO content system). The /vs/* and /solutions/* groups
-  // are data-driven: one dynamic route each, backed by the app/data/landing
-  // catalog. Standalone hub/guide/segment pages get their own route files.
-  route("vs/:slug", "routes/vs.$slug.tsx"),
-  route("solutions/:slug", "routes/solutions.$slug.tsx"),
-  route("best-software-agency", "routes/best-software-agency.tsx"),
-  route("software-development-cost", "routes/software-development-cost.tsx"),
-  route("for-startups", "routes/for-startups.tsx"),
-  route("contact", "routes/contactUs.tsx"),
-  route("privacy-policy", "routes/privacy-policy.tsx"),
-  route("terms-of-service", "routes/terms-of-service.tsx"),
-  route("robots.txt", "routes/robots.txt.ts"),
-  route("sitemap.xml", "routes/sitemap.xml.ts"),
-  route("llms.txt", "routes/llms.txt.ts"),
-  route("llms-full.txt", "routes/llms-full.txt.ts"),
+  // The Weblaud dashboard: the admin panel (/cpadmin) and the client portal
+  // (/portal), plus the emailed-link pages (/sign, /email-preferences). The
+  // marketing site is a separate app (weblaud-site); nginx sends these path
+  // prefixes here and everything else there. See deploy/nginx.conf.
 
   // URL prefix is deliberately "cpadmin", not "admin": keeps the panel off the
   // path every scanner probes first. The route *files* stay under routes/admin/.
@@ -184,11 +155,12 @@ export default [
 
   // Signing by emailed link, for a recipient with no portal account. The
   // token in the URL is the only credential, so these pages are noindex and
-  // /sign is in PRIVATE_PATH_PREFIXES (root.tsx). Backend: public-contract.controller.ts.
+  // every page in this app is noindex (root.tsx). Backend: public-contract.controller.ts.
   route("sign/:token", "routes/sign.$token.tsx"),
   route("sign/:token/document", "routes/sign.$token.document.ts"),
   route("sign/:token/signed", "routes/sign.$token.signed.ts"),
 
-  // Must stay last: catch-all 404 for anything none of the above matched.
+  // Must stay last: a 404 for unknown /portal/* and /cpadmin/* URLs. Any other
+  // path never reaches this app (nginx routes it to the marketing site).
   route("*", "routes/$.tsx"),
 ] satisfies RouteConfig;

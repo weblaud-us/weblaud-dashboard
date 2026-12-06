@@ -32,13 +32,16 @@ interface ErrorPageProps {
   detail?: string;
 }
 
-const DEFAULT_SUGGESTIONS: ErrorAction[] = [
-  { label: "Our Services", to: "/services" },
-  { label: "Our Projects", to: "/projects" },
-  { label: "Project Estimator", to: "/calculator" },
-  { label: "Engineering Insights", to: "/insights" },
-  { label: "Contact Us", to: "/contact" },
-];
+/**
+ * This app serves only the dashboard paths; any other path (the marketing
+ * site) is a different app, so a link there must be a full page load, not a
+ * client-side navigation this app can't resolve.
+ */
+const DASHBOARD_PREFIXES = ["/portal", "/cpadmin", "/sign", "/email-preferences"];
+
+function isDashboardPath(to: string) {
+  return DASHBOARD_PREFIXES.some((p) => to === p || to.startsWith(`${p}/`) || to.startsWith(`${p}?`));
+}
 
 const ErrorPage = ({
   code,
@@ -47,7 +50,7 @@ const ErrorPage = ({
   description,
   primaryAction = { label: "Back to Home", to: "/" },
   showBackButton = true,
-  suggestions = DEFAULT_SUGGESTIONS,
+  suggestions = [],
   detail,
 }: ErrorPageProps) => {
   const navigate = useNavigate();
@@ -106,7 +109,7 @@ const ErrorPage = ({
         </div>
 
         <div className="mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4 items-center justify-center">
-          <Link to={primaryAction.to}>
+          <Link to={primaryAction.to} reloadDocument={!isDashboardPath(primaryAction.to)}>
             <Button className="text-xs font-bold px-9 py-4.5">
               {primaryAction.label}
             </Button>
@@ -133,6 +136,7 @@ const ErrorPage = ({
                 <li key={item.to}>
                   <Link
                     to={item.to}
+                    reloadDocument={!isDashboardPath(item.to)}
                     className="inline-flex items-center px-4 py-2 rounded-full text-xs sm:text-sm font-barlow text-gray bg-card-bg border border-light-black hover:border-primary/50 hover:text-white transition-colors duration-300"
                   >
                     {item.label}

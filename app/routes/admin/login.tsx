@@ -194,8 +194,10 @@ export default function AdminLogin() {
 
             {/* Action Buttons Side-by-Side */}
             <div className="grid grid-cols-2 gap-3 pt-2">
+              {/* The marketing site is another app: a full page load. */}
               <Link
                 to="/"
+                reloadDocument
                 className="group relative h-11 px-4 rounded-xl text-xs sm:text-sm font-medium font-barlow text-gray-300 bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] hover:border-white/20 hover:text-white transition-all duration-300 flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
               >
                 <FiChevronLeft className="w-4 h-4 text-gray-400 group-hover:text-white group-hover:-translate-x-0.5 transition-all duration-300 shrink-0" />

@@ -64,10 +64,10 @@ function loadEnvFile() {
 module.exports = {
   apps: [
     {
-      name: "weblaud-site",
+      name: "weblaud-dashboard",
       script: "npm",
       args: "start",
-      cwd: "/var/www/weblaud-site",
+      cwd: "/var/www/weblaud-dashboard",
       instances: 1,
       autorestart: true,
       watch: false,
@@ -81,7 +81,8 @@ module.exports = {
       env: {
         // Defaults, so a partial .env still boots. Anything in .env wins.
         NODE_ENV: "production",
-        PORT: 3000,
+        // The marketing site (weblaud-site) runs on 3000; nginx routes by path.
+        PORT: 3001,
         ...loadEnvFile(),
       },
       error_file: "./logs/err.log",

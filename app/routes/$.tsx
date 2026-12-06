@@ -1,31 +1,30 @@
-import { data } from "react-router";
+import { data, useLocation } from "react-router";
 import type { Route } from "./+types/$";
 import ErrorPage from "~/components/ui/error-page";
 
-// Catch-all for any URL that matches no other route. Returning `data` with a
-// 404 (rather than throwing) keeps the component and its meta in play, so the
-// page renders with the site chrome while still answering with a real 404.
+// Unknown /portal/* or /cpadmin/* URL (nginx sends no other path here).
+// Returning `data` with a 404, rather than throwing, keeps the page's meta in
+// play while still answering with a real 404.
 export function loader() {
   return data(null, { status: 404 });
 }
 
-export const meta: Route.MetaFunction = () => [
-  { title: "Page Not Found (404) – Weblaud LLC" },
-  {
-    name: "description",
-    content:
-      "The page you are looking for could not be found. Explore Weblaud's services, projects, and insights instead.",
-  },
-  { name: "robots", content: "noindex, follow" },
-];
+export const meta: Route.MetaFunction = () => [{ title: "Page Not Found (404)" }];
 
 export default function NotFound() {
+  const { pathname } = useLocation();
+  const isAdmin = pathname.startsWith("/cpadmin");
   return (
     <ErrorPage
       code="404"
       badge="Page not found"
       title="This page took a wrong turn."
-      description="The page you're looking for doesn't exist, or it may have been moved or renamed. Let's get you back on track."
+      description="The page you're looking for doesn't exist, or it may have been moved or renamed."
+      primaryAction={
+        isAdmin
+          ? { label: "Back to Dashboard", to: "/cpadmin" }
+          : { label: "Back to Portal", to: "/portal" }
+      }
     />
   );
 }

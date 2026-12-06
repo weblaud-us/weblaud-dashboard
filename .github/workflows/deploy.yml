@@ -1,4 +1,4 @@
-name: Auto Deploy weblaud App
+name: Auto Deploy weblaud dashboard
 
 on:
   push:
@@ -47,5 +47,5 @@ jobs:
           script: |
             export NVM_DIR="/home/deployer/.nvm"
             source "$NVM_DIR/nvm.sh"
-            cd /var/www/weblaud-site
+            cd /var/www/weblaud-dashboard
             ./deploy.sh

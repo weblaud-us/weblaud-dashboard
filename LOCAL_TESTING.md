@@ -76,6 +76,17 @@ cd E:\WebLaud\Products\weblaud\weblaud-site
 npm run dev          # http://localhost:5173
 ```
 
+**Window 2b: the dashboard (admin panel and client portal)**
+
+```powershell
+cd E:\WebLaud\Products\weblaud\weblaud-dashboard
+npm run dev          # http://localhost:5174
+```
+
+Open everything at http://localhost:5173, as below. The website's dev server
+proxies `/portal`, `/cpadmin`, `/sign` and `/email-preferences` to the
+dashboard, the same way nginx does in production.
+
 **Window 3: the fake inbox**
 
 Open **http://localhost:8025** in your browser. Every email the system sends shows up here.
