@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Route } from "./+types/projects.$id";
 import { ApiError, apiFetch, resolveMediaUrl } from "~/lib/api.server";
 import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
@@ -55,8 +55,10 @@ function withResolvedAvatars(staff: ProjectStaffRef): ProjectStaffRef {
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const user = await requirePortalUser(request);
-  const [project, attention] = await Promise.all([
+  // All three in parallel; the user lookup is shared with the layout and the
+  // tab's loader (see requirePortalUser).
+  const [user, project, attention] = await Promise.all([
+    requirePortalUser(request),
     callPortalApi(request, (accessToken) =>
       apiFetch<ClientProject>(`/portal/projects/${params.id}`, { accessToken }),
     ),
@@ -103,6 +105,22 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       ),
     },
   };
+}
+
+/**
+ * Switching tabs inside one project used to re-fetch the project and its
+ * ~15-query attention inbox every time. They only change behind a mutation,
+ * so re-run on those, on a different project, and on a fresh load.
+ */
+export function shouldRevalidate({
+  currentParams,
+  nextParams,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (formMethod && formMethod !== "GET") return defaultShouldRevalidate;
+  if (currentParams.id !== nextParams.id) return defaultShouldRevalidate;
+  return false;
 }
 
 const STATUS_LABEL: Record<ClientProject["status"], string> = {

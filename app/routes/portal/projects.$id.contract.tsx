@@ -1,7 +1,7 @@
 import { useOutletContext } from "react-router";
 import type { Route } from "./+types/projects.$id.contract";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { Contract } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import {
@@ -15,7 +15,6 @@ import { EmptyState } from "~/components/admin/empty-state";
 import { FileSignature } from "lucide-react";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const contracts = await callPortalApi(request, (accessToken) =>
     apiFetch<Contract[]>(`/portal/projects/${params.id}/contracts`, { accessToken }),
   );

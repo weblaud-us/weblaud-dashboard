@@ -1,13 +1,12 @@
 import { useOutletContext } from "react-router";
 import type { Route } from "./+types/projects.$id.discussion";
 import { apiFetch, ApiError, resolveCommentAvatars } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { Comment, ProjectStaffRef } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { CommentThread } from "~/components/portal/comment-thread";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const comments = await callPortalApi(request, (accessToken) =>
     apiFetch<Comment[]>(`/portal/projects/${params.id}/comments`, {
       accessToken,

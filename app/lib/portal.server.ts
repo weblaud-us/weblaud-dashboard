@@ -123,7 +123,23 @@ async function runPortalApi<T>(
  * for the marketing CMS and have no membership on any client project, so
  * they're turned away here rather than left to hit a 403 on every request.
  */
-export async function requirePortalUser(request: Request): Promise<PortalUser> {
+export function requirePortalUser(request: Request): Promise<PortalUser> {
+  // One /users/me per request, however many loaders ask. A project tab runs
+  // the portal layout, the project workspace and the tab's own loader, and
+  // each used to fetch the user itself. With v8_passThroughRequests every
+  // loader in a request receives the same Request object, so it keys the
+  // cache; the WeakMap lets the entry go with the request.
+  let pending = portalUserByRequest.get(request);
+  if (!pending) {
+    pending = loadPortalUser(request);
+    portalUserByRequest.set(request, pending);
+  }
+  return pending;
+}
+
+const portalUserByRequest = new WeakMap<Request, Promise<PortalUser>>();
+
+async function loadPortalUser(request: Request): Promise<PortalUser> {
   const session = await getPortalSession(request);
   if (!session.get("accessToken")) {
     throw redirect("/portal/login");

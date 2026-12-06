@@ -3,7 +3,7 @@ import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/review-queue";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { ProjectUpdateItem, UpdateAuthorRef } from "~/lib/types";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { EmptyState } from "~/components/admin/empty-state";
@@ -16,7 +16,6 @@ import { useState } from "react";
 
 /** PM/admin's cross-project queue — every update waiting on their review. Backend already scopes this to projects the caller manages (see ProjectUpdateService.reviewQueue). */
 export async function loader({ request }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const updates = await callPortalApi(request, (accessToken) =>
     apiFetch<ProjectUpdateItem[]>("/portal/updates/review-queue", { accessToken }),
   );

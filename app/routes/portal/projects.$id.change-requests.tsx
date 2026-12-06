@@ -3,7 +3,7 @@ import { Link, useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/projects.$id.change-requests";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import { projectPath } from "~/lib/portal-paths";
 import type { ChangeRequest, UpdateAuthorRef } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
@@ -24,7 +24,6 @@ import {
 import { GitPullRequestArrow, Plus, Check, X, Tag } from "lucide-react";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const changeRequests = await callPortalApi(request, (accessToken) =>
     apiFetch<ChangeRequest[]>(`/portal/projects/${params.id}/change-requests`, { accessToken }),
   );

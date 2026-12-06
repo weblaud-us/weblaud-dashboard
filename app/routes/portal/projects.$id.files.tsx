@@ -3,7 +3,7 @@ import { useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/projects.$id.files";
 import { apiFetch, ApiError, resolveCommentAvatars } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { Comment, ProjectFile, ProjectStaffRef } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { Button } from "~/components/ui/button";
@@ -20,7 +20,6 @@ import {
 import { FileText, Upload, Download, Trash2, MessageSquare } from "lucide-react";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const files = await callPortalApi(request, (accessToken) =>
     apiFetch<ProjectFile[]>(`/portal/projects/${params.id}/files`, { accessToken }),
   );

@@ -1,7 +1,7 @@
 import { useOutletContext } from "react-router";
 import type { Route } from "./+types/projects.$id.work.timeline";
 import { apiFetch } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { Feature } from "~/lib/types";
 import { Badge } from "~/components/ui/badge";
 import { CalendarClock, CheckCircle2, Circle, CircleDot, ListChecks } from "lucide-react";
@@ -12,7 +12,6 @@ import type { ProjectWorkspaceContext } from "./projects.$id";
 
 /** Features live in their own collection (see feature.module.ts), so this page fetches them; milestones come with the project. */
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const features = await callPortalApi(request, (accessToken) =>
     apiFetch<Feature[]>(`/portal/projects/${params.id}/features`, { accessToken }),
   );

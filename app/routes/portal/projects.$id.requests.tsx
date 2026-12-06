@@ -3,7 +3,7 @@ import { useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/projects.$id.requests";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { UpdateAuthorRef, UpdateRequestItem } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { Button } from "~/components/ui/button";
@@ -14,7 +14,6 @@ import { HelpCircle, Send, CheckCheck } from "lucide-react";
 import { LocalTime } from "~/components/ui/local-time";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const requests = await callPortalApi(request, (accessToken) =>
     apiFetch<UpdateRequestItem[]>(`/portal/projects/${params.id}/update-requests`, { accessToken }),
   );

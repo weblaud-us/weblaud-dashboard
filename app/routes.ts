@@ -169,6 +169,7 @@ export default [
   route("portal/contracts/:id/signed", "routes/portal/contracts.$id.signed.ts"),
   route("portal/contracts/:id/document", "routes/portal/contracts.$id.document.ts"),
   route("portal/notifications/count", "routes/portal/notifications.count.ts"),
+  route("portal/notifications/chrome", "routes/portal/notifications.chrome.ts"),
   route("portal/push", "routes/portal/push.ts"),
   route("portal/files/:id/download", "routes/portal/files.$id.download.ts"),
   // Redirect-only routes for links in notification emails. Invoices and

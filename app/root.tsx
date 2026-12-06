@@ -7,6 +7,7 @@ import {
   ScrollRestoration,
   useLocation,
   useRouteLoaderData,
+  type ShouldRevalidateFunctionArgs,
 } from "react-router";
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
@@ -33,6 +34,7 @@ import NavBar from "./components/ui/navBar";
 import { Toaster } from "./components/ui/sonner";
 import ErrorPage from "./components/ui/error-page";
 import { fetchOptional } from "./lib/api.server";
+import { requestPageUrl } from "./lib/request-url";
 import { captureFirstTouch } from "./lib/attribution";
 import { analyticsAllowed, gaBootstrapScript, needsConsentFor, readConsent } from "./lib/consent";
 import { ConsentBanner } from "./components/ui/consent-banner";
@@ -59,7 +61,11 @@ function isPrivatePath(pathname: string): boolean {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const contactInfo = await fetchOptional<ContactInfo | null>("/contact-info", null);
+  // Only the marketing Footer uses it; /portal and /cpadmin render their own
+  // chrome, so they skip the backend call. See shouldRevalidate below.
+  const contactInfo = isPrivatePath(requestPageUrl(request).pathname)
+    ? null
+    : await fetchOptional<ContactInfo | null>("/contact-info", null);
   // Public by design (it is embedded in every Turnstile widget). Read at
   // runtime so a key change needs a restart, not a rebuild. See turnstile.tsx.
   const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? "";
@@ -76,6 +82,23 @@ export async function loader({ request }: Route.LoaderArgs) {
   const needsConsent = needsConsentFor(country);
   const consent = needsConsent ? readConsent(request.headers.get("Cookie")) : null;
   return { contactInfo, turnstileSiteKey, sentryDsn, sentryEnvironment, needsConsent, consent };
+}
+
+/**
+ * Nothing above changes between page views: env values, the visitor's
+ * country and consent cookie, and contact details edited in the admin. So
+ * the root loader re-runs after a form post (and on a fresh load), not on
+ * every navigation. The one exception is leaving /portal or /cpadmin for a
+ * marketing page, which needs the contact info those paths skip.
+ */
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (formMethod && formMethod !== "GET") return defaultShouldRevalidate;
+  return isPrivatePath(currentUrl.pathname) && !isPrivatePath(nextUrl.pathname);
 }
 
 export const links: Route.LinksFunction = () => [
@@ -308,6 +331,9 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    // Not on the dashboards: they have their own scroll containers, and the
+    // per-frame loop and wheel smoothing made them feel laggy.
+    if (hasOwnChrome) return;
     // Smooth scrolling only applies to mouse/trackpad wheels — Lenis leaves
     // touch scrolling native — yet its animation-frame loop below would run
     // every frame on phones for nothing. Skip it there, and for anyone who
@@ -340,7 +366,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
       lenisRef.current = null;
       (window as any).lenis = null;
     };
-  }, []);
+  }, [hasOwnChrome]);
 
   // New page: start at the top, unless the link names a section (/#discuss),
   // which the hash effect below scrolls to instead.

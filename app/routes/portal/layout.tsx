@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Form, Link, Outlet, redirect, useFetcher, useLocation, useRevalidator } from "react-router";
+import {
+  Form,
+  Link,
+  Outlet,
+  redirect,
+  useFetcher,
+  useLocation,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 import type { Route } from "./+types/layout";
 import { destroyPortalSession, requirePortalUser, callPortalApi } from "~/lib/portal.server";
-import { ApiError, apiFetch } from "~/lib/api.server";
-import type { PortalAttentionSummary, PortalNotification } from "~/lib/types";
+import { apiFetch } from "~/lib/api.server";
+import { loadPortalChrome, type PortalChrome } from "~/lib/portal-chrome.server";
+import type { PortalNotification } from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
@@ -37,32 +46,29 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requirePortalUser(request);
-
-  const [notifications, attention] = await Promise.all([
-    callPortalApi(request, (accessToken) =>
-      apiFetch<PortalNotification[]>("/portal/notifications", { accessToken }),
-    ),
-    // Badge counts only — a failure here must never take down every portal page.
-    callPortalApi(request, (accessToken) =>
-      apiFetch<PortalAttentionSummary>("/portal/dashboard/attention", { accessToken }),
-    ).catch((err) => {
-      if (err instanceof ApiError) return null;
-      throw err;
-    }),
+  // In parallel: the user lookup used to finish before the bell and badge
+  // calls even started.
+  const [user, chrome] = await Promise.all([
+    requirePortalUser(request),
+    loadPortalChrome(request),
   ]);
+  return { user, ...chrome };
+}
 
-  return {
-    user,
-    notifications,
-    // The review queue is one of the staff groups in the same summary.
-    reviewQueueCount: attention?.updatesPendingReview?.count ?? 0,
-    attentionTotal: attention?.total ?? 0,
-    // Documents awaiting the client's signature — contracts, quotations,
-    // NDAs and proposals all land in this one group (see
-    // PortalDashboardService.buildSummary).
-    documentsAwaitingCount: attention?.contractsAwaitingSignature?.count ?? 0,
-  };
+/**
+ * The bell and badges cost the 100-row notification list plus the attention
+ * summary, and this is the layout loader, so by default they re-ran on every
+ * move between portal pages and project tabs. Now they refresh on a fresh
+ * load and after a mutation (approving, commenting, marking read) — the
+ * same rule as the admin layout — and the polling below keeps the bell
+ * current in between.
+ */
+export function shouldRevalidate({
+  formMethod,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) {
+  if (formMethod && formMethod !== "GET") return defaultShouldRevalidate;
+  return false;
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -203,48 +209,70 @@ function NotificationRow({ notification }: { notification: PortalNotification })
   );
 }
 
+const POLL_MS = 30_000;
+
 /**
- * Every navigation already re-runs the layout loader (fresh notifications +
- * review-queue count), but a user who stays on one tab for a while never
- * navigates — so the bell can go stale. This polls the cheap /count endpoint
- * on an interval and only pays for a full revalidation (re-fetching all 100
- * rows + the review queue) when the number actually changed.
+ * Keeps the bell and badges current while the user stays on one page (the
+ * layout loader no longer re-runs on navigation; see shouldRevalidate).
+ * Polls the cheap /count endpoint, only while the tab is visible, plus once
+ * on returning to it. When the number changed it fetches just the chrome
+ * (/portal/notifications/chrome), not every loader on the page.
+ *
+ * Returns the freshest chrome: polled data until the layout loader runs
+ * again (after a mutation), which then wins.
  */
-function useNotificationPolling(currentUnread: number) {
-  const revalidator = useRevalidator();
+function usePolledChrome(loaderChrome: PortalChrome): PortalChrome {
   const countFetcher = useFetcher<{ unread: number }>();
-  const knownUnread = useRef(currentUnread);
+  const chromeFetcher = useFetcher<PortalChrome>();
+  const [polled, setPolled] = useState<PortalChrome | null>(null);
+  const chrome = polled ?? loaderChrome;
+  const knownUnread = useRef(0);
+  knownUnread.current = chrome.notifications.filter((n) => !n.read).length;
+
+  // Fresh loader data (a mutation revalidated the layout) supersedes a poll.
+  // Keyed on identity, so the caller must pass loaderData itself.
+  useEffect(() => setPolled(null), [loaderChrome]);
 
   useEffect(() => {
-    knownUnread.current = currentUnread;
-  }, [currentUnread]);
+    if (chromeFetcher.data) setPolled(chromeFetcher.data);
+  }, [chromeFetcher.data]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      countFetcher.load("/portal/notifications/count");
-    }, 30_000);
-    return () => clearInterval(interval);
-    // countFetcher is stable across renders per React Router's contract —
-    // intentionally omitted so this doesn't restart the interval on load().
+    const poll = () => {
+      if (document.visibilityState === "visible") {
+        countFetcher.load("/portal/notifications/count");
+      }
+    };
+    const interval = setInterval(poll, POLL_MS);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", poll);
+    };
+    // The fetchers are stable across renders per React Router's contract;
+    // intentionally omitted so the interval isn't restarted on every load().
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (countFetcher.data && countFetcher.data.unread !== knownUnread.current) {
-      revalidator.revalidate();
+      chromeFetcher.load("/portal/notifications/chrome");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [countFetcher.data]);
+
+  return chrome;
 }
 
 export default function PortalLayout({ loaderData }: Route.ComponentProps) {
-  const { user, notifications, reviewQueueCount, attentionTotal, documentsAwaitingCount } =
-    loaderData;
+  const { user } = loaderData;
+  // loaderData itself, not a copy: its identity changes only when the
+  // loader re-runs, which is what resets the polled data.
+  const { notifications, reviewQueueCount, attentionTotal, documentsAwaitingCount } =
+    usePolledChrome(loaderData);
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const isStaff = user.role === "admin" || user.role === "manager";
-
-  useNotificationPolling(notifications.filter((n) => !n.read).length);
 
   useEffect(() => {
     setIsSidebarOpen(false);

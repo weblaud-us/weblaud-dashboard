@@ -1,7 +1,7 @@
 import { useOutletContext } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { apiFetch, ApiError, resolveMediaUrl } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { ProjectActivityItem } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
@@ -19,7 +19,6 @@ import {
 import { LocalTime } from "~/components/ui/local-time";
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
-  await requirePortalUser(request);
   const items = await callPortalApi(request, (accessToken) =>
     apiFetch<ProjectActivityItem[]>(`/portal/projects/${params.id}/activity`, {
       accessToken,

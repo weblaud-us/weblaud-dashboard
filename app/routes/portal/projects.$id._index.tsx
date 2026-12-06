@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link, useOutletContext } from "react-router";
 import type { Route } from "./+types/projects.$id._index";
 import { ApiError, apiFetch } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { Invoice, ProjectActivityItem, ProjectStaffRef, ProjectUpdateItem } from "~/lib/types";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
 import { Badge } from "~/components/ui/badge";
@@ -31,7 +31,6 @@ import { projectPath } from "~/lib/portal-paths";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const [activity, updates, invoices] = await Promise.all([
     // The activity feed is supplementary — never fail the Overview over it.
     callPortalApi(request, (accessToken) =>

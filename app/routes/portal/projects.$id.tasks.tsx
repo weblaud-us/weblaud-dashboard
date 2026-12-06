@@ -3,7 +3,7 @@ import { useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/projects.$id.tasks";
 import { apiFetch, ApiError, resolveCommentAvatars } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { Comment, Feature, ProjectStaffRef, ReorderTaskPosition, Task, TaskStatus } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { Button } from "~/components/ui/button";
@@ -36,7 +36,6 @@ const COLUMNS: { status: TaskStatus; label: string }[] = [
 ];
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const [tasks, features] = await Promise.all([
     callPortalApi(request, (accessToken) =>
       apiFetch<Task[]>(`/portal/projects/${params.id}/tasks`, { accessToken }),

@@ -3,7 +3,7 @@ import { useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/projects.$id.approvals";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import { callPortalApi } from "~/lib/portal.server";
 import type { Approval, ApprovalSubjectType, ProjectFile, UpdateAuthorRef } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { Button } from "~/components/ui/button";
@@ -24,7 +24,6 @@ import {
 import { CheckCircle2, Plus, Check, X } from "lucide-react";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requirePortalUser(request);
   const [approvals, files] = await Promise.all([
     callPortalApi(request, (accessToken) =>
       apiFetch<Approval[]>(`/portal/projects/${params.id}/approvals`, { accessToken }),
