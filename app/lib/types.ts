@@ -798,14 +798,83 @@ export interface ProjectActivityItem {
 // See backend/src/modules/{contract,change-request,approval,invoice,payment}.
 // ---------------------------------------------------------------------------
 
-export type ContractStatus = "draft" | "sent" | "accepted" | "void";
+/**
+ * `accepted` means *fully executed*. When a document requires WebLaud's
+ * countersignature, the client's signature lands it in `client_signed` and
+ * only the countersignature moves it to `accepted` — see ContractStatus in
+ * backend/src/modules/contract/schemas/contract.schema.ts.
+ */
+export type ContractStatus =
+  | "draft"
+  | "sent"
+  | "client_signed"
+  | "accepted"
+  | "declined"
+  | "void";
+
+/** Everything the agency sends a client to sign shares one lifecycle and one module. */
+export type ContractType =
+  | "contract"
+  | "quotation"
+  | "nda"
+  | "proposal"
+  | "sow"
+  | "other";
+
+export const DOCUMENT_TYPE_LABEL: Record<ContractType, string> = {
+  contract: "Contract",
+  quotation: "Quotation",
+  nda: "NDA",
+  proposal: "Proposal",
+  sow: "Statement of work",
+  other: "Document",
+};
+
+/** Plural form, for filter chips and section headings. */
+export const DOCUMENT_TYPE_PLURAL: Record<ContractType, string> = {
+  contract: "Contracts",
+  quotation: "Quotations",
+  nda: "NDAs",
+  proposal: "Proposals",
+  sow: "Statements of work",
+  other: "Other",
+};
+
+export const DOCUMENT_TYPES: ContractType[] = [
+  "contract",
+  "quotation",
+  "nda",
+  "proposal",
+  "sow",
+  "other",
+];
 
 export interface ContractAcceptance {
   name: string;
+  /** "Name and title" — what a document's sign-off block asks for. */
+  signerTitle?: string;
+  /** Captured for link signers, who have no user record to look it up from. */
+  email?: string;
   signatureImage?: string;
   acceptedAt: string;
   ip: string;
   userAgent: string;
+  /** sha256 of the exact bytes that were signed. */
+  documentSha256?: string;
+  consentedAt?: string;
+  via?: "portal" | "link";
+}
+
+export interface ContractDecline {
+  name: string;
+  reason?: string;
+  declinedAt: string;
+  via?: "portal" | "link";
+}
+
+export interface ContractRecipient {
+  name?: string;
+  email: string;
 }
 
 export interface Contract {
@@ -821,10 +890,50 @@ export interface Contract {
   documentUrl?: string;
   hasDocument?: boolean;
   version: number;
+  type: ContractType;
   status: ContractStatus;
+  /** After this date the document can still be read, but not signed. */
+  validUntil?: string;
+  requiresCountersign?: boolean;
+  /** Derived server-side from validUntil — never stored. */
+  isExpired?: boolean;
+  /** sha256 of the file, taken when the document was sent. */
+  documentSha256?: string;
   acceptance?: ContractAcceptance;
+  countersignature?: ContractAcceptance;
+  decline?: ContractDecline;
+  /** Set when the document was sent by secure link rather than to the portal. */
+  recipient?: ContractRecipient;
+  sentAt?: string;
+  firstViewedAt?: string;
+  lastViewedAt?: string;
+  viewCount?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * What a signing-link recipient is served at /sign/:token — deliberately
+ * narrower than Contract: no ids, no storage URL, no org/project, no token.
+ * See ContractService.toPublicShape.
+ */
+export interface PublicDocument {
+  _id: string;
+  type: ContractType;
+  typeLabel: string;
+  title: string;
+  version: number;
+  status: ContractStatus;
+  validUntil?: string;
+  requiresCountersign?: boolean;
+  isExpired?: boolean;
+  hasDocument: boolean;
+  documentSha256?: string;
+  recipientName?: string;
+  recipientEmail?: string;
+  acceptance?: Pick<ContractAcceptance, "name" | "signerTitle" | "acceptedAt">;
+  countersignature?: Pick<ContractAcceptance, "name" | "signerTitle" | "acceptedAt">;
+  decline?: Pick<ContractDecline, "name" | "declinedAt">;
 }
 
 export type ChangeRequestStatus =
@@ -976,7 +1085,13 @@ export interface AuditLogActorRef {
 
 export interface AuditLogEntry {
   _id: string;
-  actor: AuditLogActorRef | string;
+  /**
+   * Absent when the actor has no account — a document signed through an
+   * emailed link. Those entries carry `actorLabel` instead; an entry always
+   * identifies who acted, by one field or the other.
+   */
+  actor?: AuditLogActorRef | string;
+  actorLabel?: string;
   action: string;
   entityType: string;
   entityId: string;

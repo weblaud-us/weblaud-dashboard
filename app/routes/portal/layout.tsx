@@ -23,6 +23,7 @@ import {
   ClipboardCheck,
   Users,
   Wallet,
+  FileSignature,
 } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { forgetPushOnThisDevice } from "~/lib/push.client";
@@ -57,6 +58,10 @@ export async function loader({ request }: Route.LoaderArgs) {
     // The review queue is one of the staff groups in the same summary.
     reviewQueueCount: attention?.updatesPendingReview?.count ?? 0,
     attentionTotal: attention?.total ?? 0,
+    // Documents awaiting the client's signature — contracts, quotations,
+    // NDAs and proposals all land in this one group (see
+    // PortalDashboardService.buildSummary).
+    documentsAwaitingCount: attention?.contractsAwaitingSignature?.count ?? 0,
   };
 }
 
@@ -233,7 +238,8 @@ function useNotificationPolling(currentUnread: number) {
 }
 
 export default function PortalLayout({ loaderData }: Route.ComponentProps) {
-  const { user, notifications, reviewQueueCount, attentionTotal } = loaderData;
+  const { user, notifications, reviewQueueCount, attentionTotal, documentsAwaitingCount } =
+    loaderData;
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const isStaff = user.role === "admin" || user.role === "manager";
@@ -254,6 +260,7 @@ export default function PortalLayout({ loaderData }: Route.ComponentProps) {
   const isDashboardActive = location.pathname === "/portal";
   const isReviewQueueActive = location.pathname === "/portal/review-queue";
   const isBillingActive = location.pathname === "/portal/billing";
+  const isDocumentsActive = location.pathname === "/portal/documents";
   const isTeamActive = location.pathname === "/portal/team";
   const isClientAdmin = user.role === "user" && user.orgRole === "client_admin";
 
@@ -320,6 +327,34 @@ export default function PortalLayout({ loaderData }: Route.ComponentProps) {
           >
             <Wallet className={"size-4 shrink-0 " + (isBillingActive ? "text-[#0A84FF]" : "text-white/40")} />
             Billing
+          </Link>
+
+          {/*
+            Org-level documents (an NDA, a master agreement) belong to no
+            project, so this is the only place in the portal they can be
+            reached from.
+          */}
+          <Link
+            to="/portal/documents"
+            className={
+              "flex items-center justify-between gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors " +
+              (isDocumentsActive
+                ? "bg-[#0A84FF]/15 text-white font-medium"
+                : "text-white/55 hover:bg-white/5 hover:text-white")
+            }
+          >
+            <span className="flex items-center gap-2.5">
+              <FileSignature
+                className={"size-4 shrink-0 " + (isDocumentsActive ? "text-[#0A84FF]" : "text-white/40")}
+              />
+              Documents
+            </span>
+            {documentsAwaitingCount > 0 && (
+              <CountPill
+                count={documentsAwaitingCount}
+                label={`${documentsAwaitingCount} document${documentsAwaitingCount === 1 ? "" : "s"} awaiting your signature`}
+              />
+            )}
           </Link>
 
           {isClientAdmin && (

@@ -11,6 +11,7 @@ import { Badge } from "~/components/ui/badge";
 import { EmptyState } from "~/components/admin/empty-state";
 import { Receipt, Download, CreditCard, FileSignature, ExternalLink } from "lucide-react";
 import { formatDate } from "~/lib/dates";
+import { CLIENT_STATUS_LABEL, STATUS_VARIANT, documentTypeLabel } from "~/lib/documents";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requirePortalUser(request);
@@ -54,20 +55,6 @@ const INVOICE_STATUS_VARIANT: Record<Invoice["status"], "default" | "secondary" 
   paid: "default",
   partially_paid: "outline",
   overdue: "destructive",
-  void: "destructive",
-};
-
-const CONTRACT_STATUS_LABEL: Record<Contract["status"], string> = {
-  draft: "Draft",
-  sent: "Awaiting your review",
-  accepted: "Accepted",
-  void: "Void",
-};
-
-const CONTRACT_STATUS_VARIANT: Record<Contract["status"], "default" | "secondary" | "outline" | "destructive"> = {
-  draft: "secondary",
-  sent: "outline",
-  accepted: "default",
   void: "destructive",
 };
 
@@ -230,12 +217,13 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
                   <div className="min-w-0">
                     <p className="font-medium text-white truncate">{contract.title}</p>
                     <p className="text-xs text-white/40 mt-0.5">
-                      {project?.name ?? "Organization-wide"} &middot; v{contract.version}
+                      {documentTypeLabel(contract.type)} &middot;{" "}
+                      {project?.name ?? "Account-wide"} &middot; v{contract.version}
                     </p>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <Badge variant={CONTRACT_STATUS_VARIANT[contract.status]}>
-                      {CONTRACT_STATUS_LABEL[contract.status]}
+                    <Badge variant={STATUS_VARIANT[contract.status]}>
+                      {CLIENT_STATUS_LABEL[contract.status]}
                     </Badge>
                     {project ? (
                       <Link
@@ -246,16 +234,17 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
                         Open
                       </Link>
                     ) : (
-                      contract.hasDocument && (
-                        <a
-                          href={`/portal/contracts/${contract._id}/document`}
-                          target="_blank"
-                          rel="noreferrer"
+                      // Account-level documents belong to no project, so they
+                      // open on the portal's documents page — where they can
+                      // also be signed, which a bare PDF link can't do.
+                      (
+                        <Link
+                          to="/portal/documents"
                           className="inline-flex items-center gap-1 text-xs text-[#0A84FF] hover:underline"
                         >
                           <ExternalLink className="size-3" />
-                          View document
-                        </a>
+                          Open
+                        </Link>
                       )
                     )}
                   </div>

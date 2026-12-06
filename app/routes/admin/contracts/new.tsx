@@ -3,6 +3,7 @@ import type { Route } from "./+types/new";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
 import type { ClientProject, Organization } from "~/lib/types";
+import { DOCUMENT_TYPES, DOCUMENT_TYPE_LABEL } from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -26,10 +27,23 @@ export async function action({ request }: Route.ActionArgs) {
   const formData = await request.formData();
 
   const body = new FormData();
-  body.set("organization", String(formData.get("organization") ?? ""));
   body.set("title", String(formData.get("title") ?? ""));
-  const project = String(formData.get("project") ?? "");
-  if (project) body.set("project", project);
+  body.set("type", String(formData.get("type") ?? "contract"));
+  // The backend requires an organization OR a recipient email, so both are
+  // optional here and only forwarded when actually filled in.
+  for (const field of [
+    "organization",
+    "project",
+    "validUntil",
+    "recipientName",
+    "recipientEmail",
+  ]) {
+    const value = String(formData.get(field) ?? "");
+    if (value) body.set(field, value);
+  }
+  // An unchecked checkbox submits nothing at all, so the "off" case has to be
+  // sent explicitly — otherwise it would fall back to the schema default.
+  body.set("requiresCountersign", formData.get("requiresCountersign") === "on" ? "true" : "false");
 
   const document = formData.get("document");
   if (document instanceof File && document.size > 0) {
@@ -58,25 +72,87 @@ export default function NewContract({ loaderData }: Route.ComponentProps) {
   return (
     <div className="max-w-3xl">
       <AdminPageHeader
-        title="New Contract"
-        description="Draft a contract or SOW for a client to review and sign."
+        title="New document"
+        description="Draft a contract, quotation, NDA or proposal for a client to review and sign."
         backTo="/cpadmin/contracts"
       />
 
       <Form method="post" encType="multipart/form-data" className="space-y-6">
         <Card>
           <CardContent className="space-y-4 pt-6">
-            <div className="space-y-2">
-              <Label htmlFor="title">Title</Label>
-              <Input id="title" name="title" required placeholder="Master Service Agreement" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="type">Type</Label>
+                <Select id="type" name="type" defaultValue="contract">
+                  {DOCUMENT_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {DOCUMENT_TYPE_LABEL[type]}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="validUntil">Valid until (optional)</Label>
+                <Input id="validUntil" name="validUntil" type="date" />
+                <p className="text-xs text-white/40">
+                  After this date it can be read but not signed.
+                </p>
+              </div>
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="title">Title</Label>
+              <Input
+                id="title"
+                name="title"
+                required
+                placeholder="Master Service Agreement"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="document">Document (PDF)</Label>
+              <Input id="document" name="document" type="file" accept="application/pdf" />
+              <p className="text-xs text-white/40">
+                Required before it can be sent — you can also upload it later from the
+                edit view.
+              </p>
+            </div>
+
+            <label className="flex items-start gap-2.5 cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                name="requiresCountersign"
+                defaultChecked
+                className="mt-0.5 size-4 shrink-0 rounded border-white/20 bg-white/5 accent-[#0A84FF]"
+              />
+              <span className="text-sm text-white/70">
+                WebLaud countersigns
+                <span className="block text-xs text-white/40 mt-0.5">
+                  The client signs first, then you sign to execute it. Leave this off
+                  for a document the client&apos;s signature alone completes.
+                </span>
+              </span>
+            </label>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Who is it for?</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-white/50">
+              Link an existing client to send it through the portal, or give a
+              recipient email to send a signing link to someone with no account yet.
+              At least one is required.
+            </p>
+
+            <div className="space-y-2">
               <Label htmlFor="organization">Organization</Label>
-              <Select id="organization" name="organization" required defaultValue="">
-                <option value="" disabled>
-                  Select a company...
-                </option>
+              <Select id="organization" name="organization" defaultValue="">
+                <option value="">None — send by secure link instead</option>
                 {organizations.map((org) => (
                   <option key={org._id} value={org._id}>
                     {org.name}
@@ -88,7 +164,7 @@ export default function NewContract({ loaderData }: Route.ComponentProps) {
             <div className="space-y-2">
               <Label htmlFor="project">Project (optional)</Label>
               <Select id="project" name="project" defaultValue="">
-                <option value="">None — org-level agreement</option>
+                <option value="">None — account-level document</option>
                 {projects.map((p) => (
                   <option key={p._id} value={p._id}>
                     {p.name}
@@ -96,16 +172,25 @@ export default function NewContract({ loaderData }: Route.ComponentProps) {
                 ))}
               </Select>
               <p className="text-xs text-white/40">
-                Link a project so its team can see this contract in their portal workspace.
+                Link a project so its team can see this document in their portal
+                workspace. Leave it off for an NDA or a master agreement.
               </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="document">Contract document (PDF)</Label>
-              <Input id="document" name="document" type="file" accept="application/pdf" />
-              <p className="text-xs text-white/40">
-                Required before the contract can be sent — you can also upload it later from the edit view.
-              </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="recipientName">Recipient name (optional)</Label>
+                <Input id="recipientName" name="recipientName" placeholder="Cole Patton" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="recipientEmail">Recipient email</Label>
+                <Input
+                  id="recipientEmail"
+                  name="recipientEmail"
+                  type="email"
+                  placeholder="cole@example.com"
+                />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -113,7 +198,7 @@ export default function NewContract({ loaderData }: Route.ComponentProps) {
         {actionData?.error && <p className="text-red-400 text-sm">{actionData.error}</p>}
 
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Creating..." : "Create Contract"}
+          {isSubmitting ? "Creating..." : "Create document"}
         </Button>
       </Form>
     </div>

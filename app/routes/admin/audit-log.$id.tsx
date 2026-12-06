@@ -32,9 +32,12 @@ function actorRef(actor: AuditLogEntry["actor"]) {
   return typeof actor === "object" ? (actor as AuditLogActorRef) : undefined;
 }
 
-function actorName(actor: AuditLogEntry["actor"]) {
-  const ref = actorRef(actor);
-  if (!ref) return String(actor);
+function actorName(entry: AuditLogEntry) {
+  // No actor at all means someone with no account acted — a document signed
+  // through an emailed link. The backend names them in actorLabel.
+  if (!entry.actor) return entry.actorLabel ?? "External signer";
+  const ref = actorRef(entry.actor);
+  if (!ref) return String(entry.actor);
   return `${ref.firstName} ${ref.lastName}`.trim() || ref.email;
 }
 
@@ -82,7 +85,7 @@ export default function AuditLogDetail({ loaderData }: Route.ComponentProps) {
               <CardTitle className="text-base">Actor</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="text-white font-medium">{actorName(entry.actor)}</p>
+              <p className="text-white font-medium">{actorName(entry)}</p>
               {actor && (
                 <>
                   <p className="text-white/50">{actor.email}</p>

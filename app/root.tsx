@@ -50,7 +50,7 @@ const GA_MEASUREMENT_ID = "G-16QLSZ8K04";
  * unsubscribe links) or private client data (project ids, invoice pages), and
  * GA records the full page URL including the query string.
  */
-const PRIVATE_PATH_PREFIXES = ["/portal", "/cpadmin", "/email-preferences"];
+const PRIVATE_PATH_PREFIXES = ["/portal", "/cpadmin", "/email-preferences", "/sign"];
 
 function isPrivatePath(pathname: string): boolean {
   return PRIVATE_PATH_PREFIXES.some(
@@ -152,6 +152,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": ["Organization", "ProfessionalService"],
+    // Referenced by product pages (creator/publisher) so crawlers link
+    // LaudLine, LaudeAI and future products to this entity.
+    "@id": `${COMPANY.url}/#organization`,
     name: COMPANY.name,
     legalName: COMPANY.legalName,
     url: COMPANY.url,

@@ -3,6 +3,7 @@ import { fetchOptional } from "~/lib/api.server";
 import type { Career, Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
 import { allLandingPages } from "~/data/landing";
+import { PRODUCTS_PATH, PRODUCTS_UPDATED_AT, productPath, products } from "~/data/products";
 
 function articleISODate(iso: string) {
   const d = new Date(iso);
@@ -29,6 +30,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     { path: "/aboutus", priority: "0.8", changefreq: "monthly" },
     { path: "/services", priority: "0.9", changefreq: "weekly" },
     { path: "/projects", priority: "0.8", changefreq: "weekly" },
+    { path: PRODUCTS_PATH, priority: "0.8", changefreq: "monthly", lastmod: PRODUCTS_UPDATED_AT },
     { path: "/calculator", priority: "0.9", changefreq: "weekly" },
     { path: "/audit", priority: "0.9", changefreq: "monthly" },
     { path: "/insights", priority: "0.9", changefreq: "weekly" },
@@ -42,6 +44,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     path: `/projects/${project.slug}`,
     priority: "0.7",
     changefreq: "monthly",
+  }));
+
+  const productPages = products.map((product) => ({
+    path: productPath(product.slug),
+    priority: "0.8",
+    changefreq: "monthly",
+    lastmod: product.updatedAt,
   }));
 
   const insightPages = insights.map((article) => ({
@@ -69,6 +78,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     ...staticPages,
     ...landingPages,
     ...projectPages,
+    ...productPages,
     ...insightPages,
     ...careerPages,
   ];

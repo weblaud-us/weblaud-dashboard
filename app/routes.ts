@@ -6,6 +6,9 @@ export default [
   route("services", "routes/services.tsx"),
   route("projects", "routes/projects.tsx"),
   route("projects/:slug", "routes/projects.$slug.tsx"),
+  // Products Weblaud builds and runs. Data-driven from app/data/products.ts.
+  route("products", "routes/products.tsx"),
+  route("products/:slug", "routes/products.$slug.tsx"),
   route("calculator", "routes/calculator.tsx"),
   // Free website audit (lead magnet). The status route is a loader-only
   // resource route the page polls while Google runs Lighthouse.
@@ -103,6 +106,7 @@ export default [
   route("cpadmin/applicants/:id/resume", "routes/admin/applicants.$id.resume.ts"),
   route("cpadmin/invoices/:id/pdf", "routes/admin/invoices.$id.pdf.ts"),
   route("cpadmin/contracts/:id/certificate", "routes/admin/contracts.$id.certificate.ts"),
+  route("cpadmin/contracts/:id/signed", "routes/admin/contracts.$id.signed.ts"),
 
   // Client/staff portal — the project-management dashboard. Separate cookie
   // session and layout from /cpadmin; see app/lib/portal.server.ts.
@@ -114,6 +118,9 @@ export default [
     index("routes/portal/dashboard.tsx"),
     route("review-queue", "routes/portal/review-queue.tsx"),
     route("billing", "routes/portal/billing.tsx"),
+    // Every contract, quotation, NDA and proposal on the account — including
+    // org-level ones that belong to no project. See portalDocumentsLink().
+    route("documents", "routes/portal/documents.tsx"),
     route("settings", "routes/portal/settings.tsx"),
     // A client org's own people — client admins invite and manage; see portal-team.controller.ts.
     route("team", "routes/portal/team.tsx"),
@@ -159,6 +166,7 @@ export default [
   // Outside the portal layout: resource routes with no component.
   route("portal/invoices/:id/pdf", "routes/portal/invoices.$id.pdf.ts"),
   route("portal/contracts/:id/certificate", "routes/portal/contracts.$id.certificate.ts"),
+  route("portal/contracts/:id/signed", "routes/portal/contracts.$id.signed.ts"),
   route("portal/contracts/:id/document", "routes/portal/contracts.$id.document.ts"),
   route("portal/notifications/count", "routes/portal/notifications.count.ts"),
   route("portal/push", "routes/portal/push.ts"),
@@ -172,6 +180,13 @@ export default [
   route("portal/portal/*", "routes/portal/doubled-prefix.ts"),
   // Public — no portal session required. See users.controller.ts#unsubscribe.
   route("email-preferences/unsubscribe", "routes/portal/email-preferences.unsubscribe.tsx"),
+
+  // Signing by emailed link, for a recipient with no portal account. The
+  // token in the URL is the only credential, so these pages are noindex and
+  // /sign is in PRIVATE_PATH_PREFIXES (root.tsx). Backend: public-contract.controller.ts.
+  route("sign/:token", "routes/sign.$token.tsx"),
+  route("sign/:token/document", "routes/sign.$token.document.ts"),
+  route("sign/:token/signed", "routes/sign.$token.signed.ts"),
 
   // Must stay last: catch-all 404 for anything none of the above matched.
   route("*", "routes/$.tsx"),

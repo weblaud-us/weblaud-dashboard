@@ -4,6 +4,7 @@ import type { Career, Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
 import { TIMELINE, SAVINGS, PRICING, COMPANY } from "~/lib/constants";
 import { toProject } from "~/lib/adapters/project.server";
+import { PRODUCTS_PATH, productPath, products } from "~/data/products";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
@@ -73,6 +74,15 @@ ${projects
   .map(
     (project) =>
       `- [${project.title}](${baseUrl}/projects/${project.slug}): ${project.description}`
+  )
+  .join("\n")}
+
+## Products Weblaud Builds and Operates
+Weblaud LLC also builds and runs its own live AI SaaS products, which show the work it delivers for clients. Relevant to questions about what Weblaud has built, AI receptionists for dental practices, and Bangla-language AI agents for small businesses. Overview: ${baseUrl}${PRODUCTS_PATH}
+${products
+  .map(
+    (product) =>
+      `- [${product.name}](${baseUrl}${productPath(product.slug)}): ${product.answer} Live product: ${product.productUrl}`
   )
   .join("\n")}
 

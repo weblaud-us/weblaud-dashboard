@@ -4,6 +4,7 @@ import type { Insight } from "~/lib/types";
 import type { BackendProject } from "~/lib/adapters/project.server";
 import { toProject } from "~/lib/adapters/project.server";
 import { TIMELINE, SAVINGS, RESULTS_DISCLOSURE, PRICING, COMPANY } from "~/lib/constants";
+import { formatMoneyList, productPath, products } from "~/data/products";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
@@ -75,6 +76,32 @@ SECTION 2: TECHNICAL INSIGHTS & ENGINEERING ARTICLES
     content += `Tech Stack: ${project.techStack.join(", ")} | Impact: ${project.businessImpact}\n`;
     content += `Overview: ${project.description}\n`;
     content += `Key Features:\n${project.features.map((f) => `- ${f}`).join("\n")}\n\n`;
+    content += `--------------------------------------------------\n\n`;
+  });
+
+  content += `==================================================\n`;
+  content += `SECTION 4: PRODUCTS WEBLAUD BUILDS AND OPERATES\n`;
+  content += `==================================================\n\n`;
+
+  products.forEach((product) => {
+    content += `### ${product.name}: ${product.tagline}\n`;
+    content += `URL: ${baseUrl}${productPath(product.slug)} | Live product: ${product.productUrl}\n`;
+    content += `Made by: Weblaud LLC | Last updated: ${product.updatedAt}\n`;
+    content += `Summary: ${product.answer}\n`;
+    content += `Key facts:\n${product.atAGlance.map((f) => `- ${f.label}: ${f.value}`).join("\n")}\n`;
+    content += `Problem: ${product.problem}\n`;
+    content += `What it does:\n${product.whatWeBuilt.map((c) => `- ${c.title}: ${c.body}`).join("\n")}\n`;
+    content += `Pricing (as listed on ${product.productUrl} on ${product.updatedAt}):\n`;
+    content += product.plans
+      .map(
+        (plan) =>
+          `- ${plan.name}: ${formatMoneyList(plan.monthly)} a month${plan.oneTime ? ` plus ${formatMoneyList(plan.oneTime)} one-time onboarding` : ""}. ${plan.includes.join(", ")}.`,
+      )
+      .join("\n");
+    content += `\n${product.pricingNotes.map((n) => `- ${n}`).join("\n")}\n`;
+    content += `Engineering:\n${product.engineering.map((c) => `- ${c.title}: ${c.body}`).join("\n")}\n`;
+    content += `Capabilities & integrations: ${product.stack.join(", ")}\n`;
+    content += `FAQ:\n${product.faqs.map((f) => `Q: ${f.question}\nA: ${f.answer}`).join("\n")}\n\n`;
     content += `--------------------------------------------------\n\n`;
   });
 

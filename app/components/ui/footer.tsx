@@ -11,6 +11,7 @@ import weblaudFooterLogo from "~/assets/Weblaud_LLC_Footer.svg";
 import type { ContactInfo as ContactInfoType } from "~/lib/types";
 import { ChevronRight } from "lucide-react";
 import { landingLinksIn } from "~/data/landing/links";
+import { PRODUCTS_PATH, PRODUCT_LINKS, productPath } from "~/data/product-links";
 import { OPEN_CONSENT_EVENT } from "~/lib/consent";
 
 interface FooterProps {
@@ -44,6 +45,10 @@ const footerNavGroups = [
     links: [
       { label: "Our Services", href: "/services" },
       { label: "Our Projects", href: "/projects" },
+      // The footer grid is full (lg:grid-cols-7), so products sit here
+      // rather than in a group of their own.
+      { label: "Our Products", href: PRODUCTS_PATH },
+      ...PRODUCT_LINKS.map((product) => ({ label: product.name, href: productPath(product.slug) })),
       { label: "Pricing", href: "/software-development-cost" },
       { label: "Project Estimator", href: "/calculator" },
       { label: "Free Website Audit", href: "/audit" },

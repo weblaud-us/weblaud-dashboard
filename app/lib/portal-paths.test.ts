@@ -113,4 +113,24 @@ describe("routes.ts registers every URL the maps emit", () => {
       expect(registered).toContain(target);
     }
   });
+
+  /**
+   * Document URLs are emitted from outside this file — portalDocumentsLink()
+   * in the backend puts /portal/documents into notifications and email, and
+   * ContractService emails /sign/:token to people with no account. A
+   * mismatch there 404s a link already sitting in someone's inbox, with
+   * nothing failing on either side, so they are pinned here too.
+   */
+  it.each([
+    "/portal/documents",
+    "/portal/contracts/:id/document",
+    "/portal/contracts/:id/certificate",
+    "/portal/contracts/:id/signed",
+    "/cpadmin/contracts/:id/signed",
+    "/sign/:token",
+    "/sign/:token/document",
+    "/sign/:token/signed",
+  ])("serves %s", (url) => {
+    expect(registered).toContain(url);
+  });
 });

@@ -1,11 +1,11 @@
 import { redirect } from "react-router";
 
 /**
- * Contract-sent emails used to link here, but there is no contracts index in
- * the portal — a contract is reviewed on its project's Contract tab (new
- * emails link there directly). Old links land on the portal home, which lists
- * the client's projects.
+ * Contract-sent emails used to link here before the portal had a documents
+ * index. It has one now — /portal/documents lists every contract, quotation,
+ * NDA and proposal on the account — so old links land there rather than on
+ * the portal home.
  */
 export function loader() {
-  return redirect("/portal");
+  return redirect("/portal/documents");
 }

@@ -9,6 +9,7 @@ import { useBlurAnimation } from "~/hooks/useBlurAnimation";
 import { getBlurAnimationClasses } from "~/lib/animations";
 import type { LandingPageConfig } from "~/lib/types";
 import { relatedLandingLinks } from "~/data/landing/links";
+import { productPath, productsForLandingPath } from "~/data/product-links";
 import {
   Scale,
   HelpCircle,
@@ -40,7 +41,7 @@ const CONTENT_CLOSE_TRANSITION: Transition = {
   bounce: 0.26,
 };
 
-function IntentFaqItem({
+export function IntentFaqItem({
   item,
   number,
   isOpen,
@@ -449,6 +450,42 @@ export default function IntentLandingPage({
               ))}
             </ul>
           </div>
+        )}
+
+        {/* Proof links to our own products built with this kind of work. */}
+        {productsForLandingPath(config.path).length > 0 && (
+          <section aria-labelledby="built-this-way" className="space-y-5">
+            <div>
+              <h2
+                id="built-this-way"
+                className="text-xl sm:text-2xl font-bold font-barlow text-white tracking-tight"
+              >
+                Built this way: our own products
+              </h2>
+              <p className="mt-2 text-sm text-gray-400 font-barlow">
+                We build and run these AI products ourselves, using the same engineering we offer clients.
+              </p>
+            </div>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {productsForLandingPath(config.path).map((product) => (
+                <li key={product.slug}>
+                  <Link
+                    to={productPath(product.slug)}
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0e0e0e] hover:border-primary/40 px-4 py-3.5 font-barlow transition-colors duration-300"
+                  >
+                    <span>
+                      <span className="block text-sm font-semibold text-white">{product.name}</span>
+                      <span className="block text-xs text-gray-400">{product.tagline}</span>
+                    </span>
+                    <ArrowRight
+                      className="w-4 h-4 text-primary shrink-0 group-hover:translate-x-0.5 transition-transform"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
 
         {/* Cross-links: without these, most landing pages were reachable only

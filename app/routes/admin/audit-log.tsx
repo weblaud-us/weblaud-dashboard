@@ -26,7 +26,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { entries };
 }
 
-function actorName(actor: AuditLogEntry["actor"]) {
+function actorName(entry: AuditLogEntry) {
+  const { actor, actorLabel } = entry;
+  // No actor at all means someone with no account acted — a document signed
+  // through an emailed link. The backend names them in actorLabel.
+  if (!actor) return actorLabel ?? "External signer";
   if (typeof actor === "string") return actor;
   const ref = actor as AuditLogActorRef;
   return `${ref.firstName} ${ref.lastName}`.trim() || ref.email;
@@ -52,7 +56,7 @@ export default function AdminAuditLog({ loaderData }: Route.ComponentProps) {
   const q = query.toLowerCase();
   const filtered = entries.filter(
     (e) =>
-      actorName(e.actor).toLowerCase().includes(q) ||
+      actorName(e).toLowerCase().includes(q) ||
       e.action.toLowerCase().includes(q) ||
       e.entityType.toLowerCase().includes(q) ||
       e.entityId.toLowerCase().includes(q),
@@ -107,7 +111,7 @@ export default function AdminAuditLog({ loaderData }: Route.ComponentProps) {
                     <TableCell className="text-white/50 whitespace-nowrap">
                       <LocalTime value={entry.at} withTime />
                     </TableCell>
-                    <TableCell className="text-white whitespace-nowrap">{actorName(entry.actor)}</TableCell>
+                    <TableCell className="text-white whitespace-nowrap">{actorName(entry)}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       <Link
                         to={`/cpadmin/audit-log/${entry._id}`}

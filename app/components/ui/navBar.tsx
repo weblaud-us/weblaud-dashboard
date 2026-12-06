@@ -6,6 +6,7 @@ import weblaudLogo from "~/assets/weblaud-logo.svg";
 import { LazyBookingModal as BookingModal } from "~/components/ui/lazy-booking-modal";
 import { ThemeToggle } from "~/components/ui/theme-toggle";
 import { cn } from "~/lib/utils";
+import { PRODUCTS_PATH, productNavLinks } from "~/data/product-links";
 
 type NavItem = { name: string; href: string; children?: { name: string; href: string; description: string }[] };
 
@@ -16,6 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   // /projects, not /#work: the home page's featured-work block only renders
   // when the CMS has published case studies, so the anchor can be missing.
   { name: "Our Work", href: "/projects" },
+  { name: "Products", href: PRODUCTS_PATH, children: productNavLinks() },
   { name: "Process", href: "/#process" },
   {
     name: "Pricing & Estimator",
