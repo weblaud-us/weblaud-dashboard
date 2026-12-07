@@ -45,6 +45,15 @@ export interface InsightAuthor {
 export interface InsightContentSection {
   heading: string;
   text: string;
+  image?: InsightImage;
+}
+
+export interface InsightImage {
+  url: string;
+  alt: string;
+  caption?: string;
+  width: number;
+  height: number;
 }
 
 export interface Insight {
@@ -52,6 +61,10 @@ export interface Insight {
   slug: string;
   title: string;
   summary: string;
+  coverImage?: InsightImage | null;
+  seoTitle?: string;
+  seoDescription?: string;
+  relatedProduct?: "laudline" | "laudeai" | null;
   category: InsightCategory;
   readTime: string;
   publishedAt: string;

@@ -13,18 +13,7 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { Plus, X } from "lucide-react";
-
-function parseContentSections(formData: FormData) {
-  const headings = formData.getAll("content.heading");
-  const texts = formData.getAll("content.text");
-  const sections: { heading: string; text: string }[] = [];
-  for (let i = 0; i < headings.length; i++) {
-    const heading = String(headings[i] ?? "").trim();
-    const text = String(texts[i] ?? "").trim();
-    if (heading || text) sections.push({ heading, text });
-  }
-  return sections;
-}
+import { InsightImageFields, InsightSearchFields, parseInsightSections, parseInsightSearch } from "~/components/admin/insight-fields";
 
 function linesToList(formData: FormData, key: string): string[] {
   return String(formData.get(key) ?? "")
@@ -56,7 +45,8 @@ export async function action({ request, params }: Route.ActionArgs) {
     },
     directAnswer: String(formData.get("directAnswer") ?? ""),
     keyTakeaways: linesToList(formData, "keyTakeaways"),
-    content: parseContentSections(formData),
+    content: parseInsightSections(formData),
+    ...parseInsightSearch(formData),
     isActive: formData.get("isActive") === "on",
   };
 
@@ -93,6 +83,7 @@ export default function EditInsight({ loaderData }: Route.ComponentProps) {
       />
 
       <Form method="post" className="space-y-6">
+        <InsightSearchFields insight={insight} />
         <div className="grid gap-6 lg:grid-cols-2 items-start">
           <Card>
             <CardHeader>
@@ -222,7 +213,7 @@ export default function EditInsight({ loaderData }: Route.ComponentProps) {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setSections((s) => [...s, (s.at(-1) ?? -1) + 1])}
+                onClick={() => setSections((s) => [...s, Math.max(insight.content.length, (s.at(-1) ?? -1) + 1)])}
               >
                 <Plus className="size-4" />
                 Add section
@@ -237,14 +228,15 @@ export default function EditInsight({ loaderData }: Route.ComponentProps) {
                   <Input
                     name="content.heading"
                     placeholder="Heading"
-                    defaultValue={insight.content[i]?.heading ?? ""}
+                    defaultValue={insight.content[key]?.heading ?? ""}
                   />
                   <Textarea
                     name="content.text"
                     placeholder="Text"
                     className="h-20"
-                    defaultValue={insight.content[i]?.text ?? ""}
+                    defaultValue={insight.content[key]?.text ?? ""}
                   />
+                  <InsightImageFields prefix="content.image" id={`section-${key}`} image={insight.content[key]?.image} />
                   {sections.length > 1 && (
                     <Button
                       type="button"

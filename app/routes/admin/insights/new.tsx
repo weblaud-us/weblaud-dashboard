@@ -13,18 +13,7 @@ import { Checkbox } from "~/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { Plus, X } from "lucide-react";
-
-function parseContentSections(formData: FormData) {
-  const headings = formData.getAll("content.heading");
-  const texts = formData.getAll("content.text");
-  const sections: { heading: string; text: string }[] = [];
-  for (let i = 0; i < headings.length; i++) {
-    const heading = String(headings[i] ?? "").trim();
-    const text = String(texts[i] ?? "").trim();
-    if (heading || text) sections.push({ heading, text });
-  }
-  return sections;
-}
+import { InsightImageFields, InsightSearchFields, parseInsightSections, parseInsightSearch } from "~/components/admin/insight-fields";
 
 function linesToList(formData: FormData, key: string): string[] {
   return String(formData.get(key) ?? "")
@@ -49,7 +38,8 @@ export async function action({ request }: Route.ActionArgs) {
     },
     directAnswer: String(formData.get("directAnswer") ?? ""),
     keyTakeaways: linesToList(formData, "keyTakeaways"),
-    content: parseContentSections(formData),
+    content: parseInsightSections(formData),
+    ...parseInsightSearch(formData),
     isActive: formData.get("isActive") === "on",
   };
 
@@ -81,6 +71,7 @@ export default function NewInsight() {
       />
 
       <Form method="post" className="space-y-6">
+        <InsightSearchFields />
         <div className="grid gap-6 lg:grid-cols-2 items-start">
           <Card>
             <CardHeader>
@@ -180,6 +171,7 @@ export default function NewInsight() {
                 >
                   <Input name="content.heading" placeholder="Heading" defaultValue="" />
                   <Textarea name="content.text" placeholder="Text" className="h-20" />
+                  <InsightImageFields prefix="content.image" id={`section-${key}`} />
                   {sections.length > 1 && (
                     <Button
                       type="button"
