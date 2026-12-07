@@ -26,7 +26,7 @@ npm run build
 
 ## Deploy
 
-PM2 app `weblaud-dashboard` on port 3001, from `/var/www/weblaud-dashboard`. The server needs `.env` (see `.env.example`), and `./deploy.sh` pulls, installs, builds and reloads. The GitHub workflow runs that script over SSH after typecheck, tests and build pass.
+PM2 app `weblaud-dashboard` on port 3001, from `/var/www/weblaud/dashboard`. The server needs `.env` (see `.env.example`), and `./deploy.sh` pulls, installs, builds and reloads. The GitHub workflow runs that script over SSH after typecheck, tests and build pass.
 
 Nothing here may share a URL with the marketing site:
 - Built files go to `/dashboard-assets/` (`vite.config.ts`), not `/assets/`.

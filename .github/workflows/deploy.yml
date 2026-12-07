@@ -45,7 +45,7 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_KEY }}
           script: |
-            export NVM_DIR="/home/deployer/.nvm"
+            export NVM_DIR="$HOME/.nvm"
             source "$NVM_DIR/nvm.sh"
-            cd /var/www/weblaud-dashboard
+            cd /var/www/weblaud/dashboard
             ./deploy.sh

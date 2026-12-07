@@ -2,7 +2,7 @@
 #
 # weblaud-dashboard deploy (admin panel + client portal). Run on the server:
 #
-#   cd /var/www/weblaud-dashboard && ./deploy.sh
+#   cd /var/www/weblaud/dashboard && ./deploy.sh
 #
 # This is the script .github/workflows/deploy.yml invokes over SSH, so it must
 # stay executable and committed. It lives at the repo root (not scripts/)
@@ -91,4 +91,4 @@ echo "==> [5/5] Reloading PM2 process"
 pm2 startOrReload "$SITE_DIR/ecosystem.config.cjs" --update-env
 pm2 save
 
-echo "==> Done. Verify: curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/"
+echo "==> Done. Verify: curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3001/portal/login"

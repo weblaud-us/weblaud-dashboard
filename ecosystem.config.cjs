@@ -67,7 +67,8 @@ module.exports = {
       name: "weblaud-dashboard",
       script: "npm",
       args: "start",
-      cwd: "/var/www/weblaud-dashboard",
+      // This file's own folder, so the checkout can live at any path.
+      cwd: __dirname,
       instances: 1,
       autorestart: true,
       watch: false,
