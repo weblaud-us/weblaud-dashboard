@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scrubSentryEvent, stripQuery } from "./sentry-scrub";
+import { redactUrl, scrubSentryEvent, stripQuery } from "./sentry-scrub";
 
 describe("scrubSentryEvent", () => {
   it("drops the invite token, bodies, cookies, secret headers and user details", () => {
@@ -31,6 +31,19 @@ describe("scrubSentryEvent", () => {
 
   it("leaves an event with nothing sensitive alone", () => {
     expect(scrubSentryEvent({ message: "boom" })).toEqual({ message: "boom" });
+  });
+});
+
+describe("redactUrl", () => {
+  it.each([
+    ["https://weblaud.com/portal/pay/abc/SECRET?paid=1", "https://weblaud.com/portal/pay/abc/[token]"],
+    ["/portal/pay/abc/SECRET.data", "/portal/pay/abc/[token]"],
+    ["http://api/v1/public/invoices/abc/SECRET/checkout", "http://api/v1/public/invoices/abc/[token]/checkout"],
+    ["/sign/SECRET/document", "/sign/[token]/document"],
+    ["/api/v1/public/documents/SECRET", "/api/v1/public/documents/[token]"],
+    ["/portal/invoices/abc/pdf", "/portal/invoices/abc/pdf"],
+  ])("%s", (url, expected) => {
+    expect(redactUrl(url)).toBe(expected);
   });
 });
 

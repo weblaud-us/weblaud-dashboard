@@ -1,18 +1,20 @@
+import { data, Form, Link, useActionData, useFetcher, useNavigation } from "react-router";
 import { useState } from "react";
-import { Form, Link, useActionData, useFetcher, useNavigation } from "react-router";
 import type { Route } from "./+types/$id";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
-import type { ClientProject, Invoice, InvoiceType, Organization, Payment } from "~/lib/types";
+import { parseInvoiceForm } from "~/lib/invoice-form";
+import { parsePaymentMethods, paymentSetup, type PaymentSetup } from "~/lib/payment-methods";
+import type { ClientProject, Invoice, InvoiceSettings, Organization, Payment } from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { Select } from "~/components/ui/select";
-import { Textarea } from "~/components/ui/textarea";
 import { Badge } from "~/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { AdminPageHeader } from "~/components/admin/page-header";
-import { Plus, Trash2, Download, Send, CheckCircle2, Ban } from "lucide-react";
+import { InvoiceFields } from "~/components/admin/invoice-fields";
+import { PaymentMethodFields } from "~/components/admin/payment-method-fields";
+import { Download, Send, CheckCircle2, Ban } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -24,15 +26,18 @@ import {
 import { LocalTime } from "~/components/ui/local-time";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const [invoice, payments] = await Promise.all([
+  const [invoice, payments, settings] = await Promise.all([
     callAdminApi(request, (accessToken) =>
       apiFetch<Invoice>(`/invoices/${params.id}`, { accessToken }),
     ),
     callAdminApi(request, (accessToken) =>
       apiFetch<Payment[]>(`/invoices/${params.id}/payments`, { accessToken }),
     ),
+    callAdminApi(request, (accessToken) =>
+      apiFetch<InvoiceSettings>("/invoice-settings", { accessToken }),
+    ),
   ]);
-  return { invoice, payments };
+  return { invoice, payments, setup: paymentSetup(settings) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -41,25 +46,23 @@ export async function action({ request, params }: Route.ActionArgs) {
 
   try {
     if (intent === "save") {
-      const descriptions = formData.getAll("lineItemDescription").map(String);
-      const qtys = formData.getAll("lineItemQty").map(Number);
-      const unitPrices = formData.getAll("lineItemUnitPrice").map(Number);
-      const lineItems = descriptions
-        .map((description, i) => ({ description, qty: qtys[i], unitPrice: unitPrices[i] }))
-        .filter((item) => item.description.trim().length > 0);
-
-      const body: Record<string, unknown> = {
-        type: String(formData.get("type") ?? "one_off"),
-        lineItems,
-        tax: Number(formData.get("tax") ?? 0),
-        currency: String(formData.get("currency") ?? "USD"),
-        issueDate: String(formData.get("issueDate") ?? ""),
-        dueDate: String(formData.get("dueDate") ?? ""),
-        notes: String(formData.get("notes") ?? ""),
-      };
-
       await callAdminApi(request, (accessToken) =>
-        apiFetch(`/invoices/${params.id}`, { method: "PATCH", accessToken, body }),
+        apiFetch(`/invoices/${params.id}`, {
+          method: "PATCH",
+          accessToken,
+          body: parseInvoiceForm(formData),
+        }),
+      );
+      return { ok: true };
+    }
+
+    if (intent === "payment-methods") {
+      await callAdminApi(request, (accessToken) =>
+        apiFetch(`/invoices/${params.id}/payment-methods`, {
+          method: "PATCH",
+          accessToken,
+          body: { paymentMethods: parsePaymentMethods(formData) },
+        }),
       );
       return { ok: true };
     }
@@ -79,9 +82,18 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     if (intent === "send") {
       await callAdminApi(request, (accessToken) =>
-        apiFetch(`/invoices/${params.id}/send`, { method: "POST", accessToken }),
+        apiFetch(`/invoices/${params.id}/send`, { method: "POST", accessToken,
+          body: { paymentArrangedSeparately: formData.get("paymentArrangedSeparately") === "on" },
+        }),
       );
       return { ok: true };
+    }
+
+    if (intent === "replace-payment-link") {
+      const { url } = await callAdminApi(request, (accessToken) =>
+        apiFetch<{ url?: string }>(`/invoices/${params.id}/replace-payment-link`, { method: "POST", accessToken }),
+      );
+      return data({ paymentUrl: url }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     if (intent === "mark-paid") {
@@ -124,20 +136,6 @@ const STATUS_VARIANT: Record<Invoice["status"], "default" | "secondary" | "outli
   void: "destructive",
 };
 
-const TYPE_OPTIONS: { value: InvoiceType; label: string }[] = [
-  { value: "one_off", label: "One-off" },
-  { value: "deposit", label: "Deposit" },
-  { value: "milestone", label: "Milestone" },
-  { value: "retainer", label: "Retainer" },
-];
-
-interface LineItemRow {
-  key: number;
-  description?: string;
-  qty?: number;
-  unitPrice?: number;
-}
-
 function money(amount: number, currency: string) {
   try {
     return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount);
@@ -147,26 +145,38 @@ function money(amount: number, currency: string) {
 }
 
 function StatusActions({ invoice }: { invoice: Invoice }) {
-  const fetcher = useFetcher();
+  const fetcher = useFetcher<typeof action>();
   const isBusy = fetcher.state !== "idle";
   const canSettle = invoice.status === "sent" || invoice.status === "overdue" || invoice.status === "partially_paid";
+  const needsArrangement = invoice.status === "draft" && invoice.total > 0 && !invoice.hasPaymentMethod;
+  const [arranged, setArranged] = useState(false);
 
   return (
-    <div className="flex items-center gap-2">
-      <a href={`/cpadmin/invoices/${invoice._id}/pdf`} target="_blank" rel="noreferrer">
-        <Button type="button" variant="outline" size="sm">
+    <div className="flex flex-wrap items-start gap-2">
+      <Button asChild variant="outline" size="sm">
+        <a href={`/cpadmin/invoices/${invoice._id}/pdf`} target="_blank" rel="noreferrer">
           <Download className="size-3.5" />
-          PDF
-        </Button>
-      </a>
+          {invoice.status === "draft" ? "Preview PDF" : "PDF"}
+        </a>
+      </Button>
       {invoice.status === "draft" && (
         <fetcher.Form method="post">
           <input type="hidden" name="intent" value="send" />
-          <Button type="submit" size="sm" variant="outline" disabled={isBusy}>
+          <Button type="submit" size="sm" variant="outline" disabled={isBusy || (needsArrangement && !arranged)}>
             <Send className="size-3.5" />
             Send
           </Button>
+          {needsArrangement && (
+            <label className="mt-2 flex flex-wrap items-center gap-2 text-sm text-white/70">
+              <input type="checkbox" name="paymentArrangedSeparately" checked={arranged}
+                onChange={(event) => setArranged(event.target.checked)} />
+              No payment method is available. I arranged payment separately.
+            </label>
+          )}
         </fetcher.Form>
+      )}
+      {fetcher.data && "error" in fetcher.data && (
+        <p className="basis-full text-sm text-red-400" role="alert">{fetcher.data.error}</p>
       )}
       {canSettle && (
         <fetcher.Form method="post">
@@ -229,8 +239,62 @@ function RecordPaymentForm({ invoice, paidToDate }: { invoice: Invoice; paidToDa
   );
 }
 
+function PaymentMethodsCard({ invoice, setup }: { invoice: Invoice; setup: PaymentSetup }) {
+  const fetcher = useFetcher<typeof action>();
+  const linkFetcher = useFetcher<typeof action>();
+  const isBusy = fetcher.state !== "idle";
+  const paymentUrl = linkFetcher.data && "paymentUrl" in linkFetcher.data ? linkFetcher.data.paymentUrl : undefined;
+
+  return (
+    <Card className="mb-6">
+      <CardHeader>
+        <CardTitle className="text-base">How the client can pay</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <fetcher.Form method="post" className="space-y-4">
+          <input type="hidden" name="intent" value="payment-methods" />
+          <PaymentMethodFields setup={setup} ticked={invoice.paymentMethods ?? setup.defaults} currency={invoice.currency} />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" size="sm" variant="outline" disabled={isBusy}>
+              {isBusy ? "Saving..." : "Save payment methods"}
+            </Button>
+            <p className="text-xs text-white/40" role="status">
+              {fetcher.data && "error" in fetcher.data && fetcher.data.error ? (
+                <span className="text-red-400">{fetcher.data.error}</span>
+              ) : fetcher.data && "ok" in fetcher.data && !isBusy ? (
+                "Saved. Download the PDF again to send the client the new version."
+              ) : (
+                "Changes the portal now, and the PDF the next time it is downloaded."
+              )}
+            </p>
+          </div>
+        </fetcher.Form>
+        {invoice.canReplacePaymentLink && (
+          <linkFetcher.Form method="post" className="mt-4 space-y-2" onSubmit={(event) => {
+            if (!window.confirm("Replace this link? Previously shared online payment links will stop working.")) event.preventDefault();
+          }}>
+            <input type="hidden" name="intent" value="replace-payment-link" />
+            <Button type="submit" size="sm" variant="outline" disabled={linkFetcher.state !== "idle"}>
+              Replace shared payment link
+            </Button>
+            {paymentUrl && (
+              <div>
+                <Label htmlFor="replacement-payment-link">New payment link</Label>
+                <Input id="replacement-payment-link" value={paymentUrl} readOnly onFocus={(event) => event.target.select()} />
+              </div>
+            )}
+            {linkFetcher.data && "error" in linkFetcher.data && (
+              <p role="alert" className="text-sm text-red-400">{linkFetcher.data.error}</p>
+            )}
+          </linkFetcher.Form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function AdminInvoiceDetail({ loaderData }: Route.ComponentProps) {
-  const { invoice, payments } = loaderData;
+  const { invoice, payments, setup } = loaderData;
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting" && navigation.formData?.get("intent") === "save";
@@ -239,15 +303,8 @@ export default function AdminInvoiceDetail({ loaderData }: Route.ComponentProps)
   const org = invoice.organization as Organization;
   const project = invoice.project as ClientProject;
 
-  const [rows, setRows] = useState<LineItemRow[]>(
-    invoice.lineItems.length > 0
-      ? invoice.lineItems.map((item, i) => ({ key: i, ...item }))
-      : [{ key: 0 }],
-  );
-  const nextKey = useState({ current: rows.length })[0];
-
   const paidToDate = payments
-    .filter((p) => p.status === "succeeded")
+    .filter((p) => p.status === "succeeded" && !p.needsRefund)
     .reduce((sum, p) => sum + p.amount, 0);
 
   return (
@@ -276,6 +333,10 @@ export default function AdminInvoiceDetail({ loaderData }: Route.ComponentProps)
             <RecordPaymentForm invoice={invoice} paidToDate={paidToDate} />
           </CardContent>
         </Card>
+      )}
+
+      {["sent", "overdue", "partially_paid"].includes(invoice.status) && (
+        <PaymentMethodsCard invoice={invoice} setup={setup} />
       )}
 
       {payments.length > 0 && (
@@ -323,9 +384,12 @@ export default function AdminInvoiceDetail({ loaderData }: Route.ComponentProps)
           <CardContent className="space-y-2">
             {invoice.lineItems.map((item, i) => (
               <div key={i} className="flex items-center justify-between text-sm border-b border-white/5 pb-2 last:border-0">
-                <span className="text-white/70">{item.description}</span>
-                <span className="text-white/50">
-                  {item.qty} × {money(item.unitPrice, invoice.currency)} = {money(item.qty * item.unitPrice, invoice.currency)}
+                <div className="min-w-0 pr-4">
+                  <p className="text-white/70">{item.description}</p>
+                  {item.detail && <p className="text-xs text-white/40 whitespace-pre-wrap">{item.detail}</p>}
+                </div>
+                <span className="shrink-0 text-white/50">
+                  {item.qty} × {money(item.unitPrice, invoice.currency)} = {money(item.amount ?? item.qty * item.unitPrice, invoice.currency)}
                 </span>
               </div>
             ))}
@@ -334,6 +398,12 @@ export default function AdminInvoiceDetail({ loaderData }: Route.ComponentProps)
                 <span>Subtotal</span>
                 <span>{money(invoice.subtotal, invoice.currency)}</span>
               </div>
+              {Boolean(invoice.discount) && (
+                <div className="flex justify-between text-white/50">
+                  <span>Discount ({invoice.discountPercent}%)</span>
+                  <span>−{money(invoice.discount ?? 0, invoice.currency)}</span>
+                </div>
+              )}
               {invoice.tax > 0 && (
                 <div className="flex justify-between text-white/50">
                   <span>Tax</span>
@@ -355,130 +425,15 @@ export default function AdminInvoiceDetail({ loaderData }: Route.ComponentProps)
         <Form method="post" className="space-y-6">
           <input type="hidden" name="intent" value="save" />
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="type">Type</Label>
-                  <Select id="type" name="type" defaultValue={invoice.type}>
-                    {TYPE_OPTIONS.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="currency">Currency</Label>
-                  <Input id="currency" name="currency" defaultValue={invoice.currency} />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Line items</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {rows.map((row, i) => (
-                <div key={row.key} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                  <div className="flex-1 space-y-1.5">
-                    {i === 0 && <Label className="text-xs">Description</Label>}
-                    <Input
-                      name="lineItemDescription"
-                      placeholder="Design phase"
-                      defaultValue={row.description}
-                      required
-                    />
-                  </div>
-                  <div className="w-20 space-y-1.5">
-                    {i === 0 && <Label className="text-xs">Qty</Label>}
-                    <Input
-                      name="lineItemQty"
-                      type="number"
-                      min={0}
-                      step="1"
-                      defaultValue={row.qty ?? 1}
-                      required
-                    />
-                  </div>
-                  <div className="w-28 space-y-1.5">
-                    {i === 0 && <Label className="text-xs">Unit price</Label>}
-                    <Input
-                      name="lineItemUnitPrice"
-                      type="number"
-                      min={0}
-                      step="0.01"
-                      defaultValue={row.unitPrice}
-                      required
-                    />
-                  </div>
-                  {rows.length > 1 && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  )}
-                </div>
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setRows([...rows, { key: nextKey.current++ }])}
-              >
-                <Plus className="size-3.5" />
-                Add line
-              </Button>
-
-              <div className="pt-2 space-y-2 max-w-[160px]">
-                <Label htmlFor="tax">Tax amount</Label>
-                <Input id="tax" name="tax" type="number" min={0} step="0.01" defaultValue={invoice.tax} />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Dates & notes</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="issueDate">Issue date</Label>
-                  <Input
-                    id="issueDate"
-                    name="issueDate"
-                    type="date"
-                    defaultValue={invoice.issueDate.slice(0, 10)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="dueDate">Due date</Label>
-                  <Input
-                    id="dueDate"
-                    name="dueDate"
-                    type="date"
-                    defaultValue={invoice.dueDate.slice(0, 10)}
-                    required
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes (optional)</Label>
-                <Textarea id="notes" name="notes" className="h-20" defaultValue={invoice.notes} />
-              </div>
-            </CardContent>
-          </Card>
+          <InvoiceFields
+            invoice={invoice}
+            defaults={{
+              issueDate: invoice.issueDate.slice(0, 10),
+              dueDate: invoice.dueDate.slice(0, 10),
+              terms: invoice.terms ?? [],
+            }}
+            paymentSetup={setup}
+          />
 
           {actionData && "error" in actionData && actionData.error && (
             <p className="text-red-400 text-sm">{actionData.error}</p>

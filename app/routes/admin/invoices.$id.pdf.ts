@@ -19,7 +19,8 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return new Response(res.body, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename=invoice-${params.id}.pdf`,
+      // The backend names the file after the invoice, e.g. Weblaud_Invoice_WL-SN-002_SiteNorm.pdf.
+      "Content-Disposition": res.headers.get("Content-Disposition") ?? "inline",
       "Cache-Control": "no-store",
     },
   });

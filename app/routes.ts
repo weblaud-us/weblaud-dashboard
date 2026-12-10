@@ -157,6 +157,10 @@ export default [
   // Outside the portal layout: resource routes with no component.
   route("portal/invoices/:id/pdf", "routes/portal/invoices.$id.pdf.ts"),
   route("portal/finance/export", "routes/finance/export.ts", { id: "portal-finance-export" }),
+  // Public — the "Pay by card" link on an invoice PDF. The token is the only
+  // credential. Under /portal so nginx already sends it to this app.
+  // Backend: public-payment.controller.ts.
+  route("portal/pay/:id/:token", "routes/portal/pay.$id.$token.tsx"),
   route("portal/contracts/:id/certificate", "routes/portal/contracts.$id.certificate.ts"),
   route("portal/contracts/:id/signed", "routes/portal/contracts.$id.signed.ts"),
   route("portal/contracts/:id/document", "routes/portal/contracts.$id.document.ts"),

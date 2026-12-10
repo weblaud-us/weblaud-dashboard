@@ -469,6 +469,8 @@ export interface Organization {
   address?: string;
   taxId?: string;
   defaultCurrency: string;
+  /** "SN" in WL-SN-001. Empty until set by hand or by the first invoice. */
+  invoiceCode?: string;
   notes?: string;
   isActive: boolean;
   createdAt: string;
@@ -1001,8 +1003,16 @@ export type InvoiceType = "one_off" | "deposit" | "milestone" | "retainer";
 export type InvoiceStatus =
   "draft" | "sent" | "paid" | "partially_paid" | "overdue" | "void";
 
+/** Ways to pay an invoice — see the backend's invoice-settings/payment-methods.ts. */
+export type PaymentMethod = "bank" | "card" | "wise" | "paypal" | "other";
+
+/** What a line's `qty` counts — decides the PDF's column headings. */
+export type InvoiceUnit = "hours" | "qty";
+
 export interface InvoiceLineItem {
+  amount?: number;
   description: string;
+  detail?: string;
   qty: number;
   unitPrice: number;
 }
@@ -1013,21 +1023,76 @@ export interface Invoice {
   project: { _id: string; name: string } | string;
   number: string;
   type: InvoiceType;
+  subject?: string;
+  reference?: string;
+  billToName?: string;
+  unit?: InvoiceUnit;
   lineItems: InvoiceLineItem[];
   subtotal: number;
+  discountPercent?: number;
+  discount?: number;
   tax: number;
   total: number;
   currency: string;
   status: InvoiceStatus;
   issueDate: string;
   dueDate: string;
+  /** Show "Due upon receipt", not dueDate — that then only drives overdue reminders. */
+  dueOnReceipt?: boolean;
   paidAt?: string;
   notes?: string;
+  terms?: string[];
+  /** Missing on an invoice from before this existed: the defaults in InvoiceSettings apply. */
+  paymentMethods?: PaymentMethod[];
+  /** Portal responses only: a button per way to pay. Card has no url; it goes through the signed-in checkout. */
+  payLinks?: { method: PaymentMethod; label: string; url: string }[];
+  bankTransferAvailable?: boolean;
+  hasPaymentMethod?: boolean;
+  canReplacePaymentLink?: boolean;
   recurring: boolean;
   recurrenceIntervalDays?: number;
   createdAt: string;
   /** Only present on a `partially_paid` invoice — see InvoiceService.withAmountPaid. `total - amountPaid` is what's actually still owed. */
   amountPaid?: number;
+}
+
+/** GET/PATCH /invoice-settings — admin only, it holds the payout account. */
+export interface InvoiceSettings {
+  companyName: string;
+  companyAddress: string;
+  companyEmail: string;
+  companyPhone: string;
+  paymentHeading: string;
+  paymentCurrency: string;
+  accountHolder: string;
+  accountType: string;
+  routingNumber: string;
+  accountNumber: string;
+  swiftBic: string;
+  paymentHint: string;
+  paymentNotes: string;
+  wiseLink: string;
+  paypalLink: string;
+  otherName: string;
+  otherLink: string;
+  defaultPaymentMethods: PaymentMethod[];
+  /** Read-only: the methods that are set up. Card is when Stripe's keys are on the server. */
+  configuredMethods: PaymentMethod[];
+  paypalCurrencies: string[];
+  stripeCurrencies: string[];
+  defaultTerms: string[];
+  closingLine: string;
+}
+
+/** GET /public/invoices/:id/:token — all that the link on a PDF reveals. */
+export interface PublicInvoice {
+  number: string;
+  currency: string;
+  amountDue: number;
+  state: "open" | "paid" | "closed";
+  checkout?: "active" | "pending" | "failed" | "review";
+  cardAvailable: boolean;
+  links: NonNullable<Invoice["payLinks"]>;
 }
 
 // ---- Owner analytics (GET /analytics/overview) — see backend AnalyticsService ----
@@ -1079,6 +1144,7 @@ export type PaymentStatus = "pending" | "succeeded" | "failed";
 
 /** A ledger row — see InvoiceService.recordPayment / GET /invoices/:id/payments. */
 export interface Payment {
+  needsRefund?: boolean;
   _id: string;
   invoice: string;
   amount: number;

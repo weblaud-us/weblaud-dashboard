@@ -1,6 +1,4 @@
-import { useEffect } from "react";
-import { Link, redirect, useFetcher } from "react-router";
-import { toast } from "sonner";
+import { Link, redirect } from "react-router";
 import type { Route } from "./+types/billing";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
@@ -9,7 +7,8 @@ import type { Contract, Invoice } from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { EmptyState } from "~/components/admin/empty-state";
-import { Receipt, Download, CreditCard, FileSignature, ExternalLink } from "lucide-react";
+import { PayButtons } from "~/components/portal/pay-buttons";
+import { Receipt, Download, FileSignature, ExternalLink } from "lucide-react";
 import { formatDate } from "~/lib/dates";
 import { CLIENT_STATUS_LABEL, STATUS_VARIANT, documentTypeLabel } from "~/lib/documents";
 
@@ -89,25 +88,6 @@ function outstandingByCurrency(invoices: Invoice[]): [string, number][] {
   return [...totals.entries()];
 }
 
-function PayButton({ invoice }: { invoice: Invoice }) {
-  const fetcher = useFetcher<typeof action>();
-  const isBusy = fetcher.state !== "idle";
-
-  useEffect(() => {
-    if (fetcher.state === "idle" && fetcher.data?.error) toast.error(fetcher.data.error);
-  }, [fetcher.state, fetcher.data]);
-
-  return (
-    <fetcher.Form method="post">
-      <input type="hidden" name="id" value={invoice._id} />
-      <Button type="submit" size="sm" disabled={isBusy}>
-        <CreditCard className="size-3.5" />
-        {isBusy ? "Redirecting..." : "Pay now"}
-      </Button>
-    </fetcher.Form>
-  );
-}
-
 export default function PortalBilling({ loaderData }: Route.ComponentProps) {
   const { user, invoices, contracts } = loaderData;
   const canPay = user.role === "admin" || user.orgRole === "client_admin";
@@ -150,7 +130,7 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
                       <p className="font-medium text-white">{invoice.number}</p>
                       <p className="text-xs text-white/40 mt-0.5">
                         {project && <>{project.name} &middot; </>}
-                        Due {formatDate(invoice.dueDate)}
+                        Due {invoice.dueOnReceipt ? "upon receipt" : formatDate(invoice.dueDate)}
                       </p>
                     </div>
                     <Badge variant={INVOICE_STATUS_VARIANT[invoice.status]}>
@@ -176,9 +156,7 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
                         PDF
                       </Button>
                     </a>
-                    {(invoice.status === "sent" || invoice.status === "overdue") && canPay && (
-                      <PayButton invoice={invoice} />
-                    )}
+                    {canPay && <PayButtons invoice={invoice} />}
                     {project && (
                       <Link
                         to={projectPath(project._id, "invoices")}

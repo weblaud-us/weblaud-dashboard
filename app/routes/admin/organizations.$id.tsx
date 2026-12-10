@@ -88,6 +88,10 @@ export default function OrganizationDetail({ loaderData }: Route.ComponentProps)
                   <dd className="text-white/90">{organization.defaultCurrency}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
+                  <dt className="text-white/50">Invoice code</dt>
+                  <dd className="text-white/90">{organization.invoiceCode || "Set by the first invoice"}</dd>
+                </div>
+                <div className="flex justify-between gap-4">
                   <dt className="text-white/50">Tax ID</dt>
                   <dd className="text-white/90">{organization.taxId || "—"}</dd>
                 </div>
