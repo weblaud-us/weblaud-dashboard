@@ -500,6 +500,8 @@ export interface PortalUser {
   title?: string;
   phone?: string;
   emailPreferences?: EmailPreferences;
+  /** Who may open Finance; set on the People page. Staff accounts only. */
+  financeAccess?: "none" | "view" | "edit";
 }
 
 export type ClientProjectStatus =

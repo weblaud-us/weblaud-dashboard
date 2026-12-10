@@ -33,6 +33,7 @@ import {
   Users,
   Wallet,
   FileSignature,
+  Landmark,
 } from "lucide-react";
 import { cn } from "~/lib/utils";
 import { forgetPushOnThisDevice } from "~/lib/push.client";
@@ -291,6 +292,9 @@ export default function PortalLayout({ loaderData }: Route.ComponentProps) {
   const isDocumentsActive = location.pathname === "/portal/documents";
   const isTeamActive = location.pathname === "/portal/team";
   const isClientAdmin = user.role === "user" && user.orgRole === "client_admin";
+  // Only for staff an admin has given access to; the backend checks it too.
+  const hasFinance = isStaff && !!user.financeAccess && user.financeAccess !== "none";
+  const isFinanceActive = location.pathname.startsWith("/portal/finance");
 
   return (
     <div className="dark min-h-screen bg-black text-white flex font-sans">
@@ -417,6 +421,19 @@ export default function PortalLayout({ loaderData }: Route.ComponentProps) {
               {reviewQueueCount > 0 && (
                 <CountPill count={reviewQueueCount} label={`${reviewQueueCount} waiting for review`} />
               )}
+            </Link>
+          )}
+
+          {hasFinance && (
+            <Link
+              to="/portal/finance"
+              className={
+                "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors " +
+                (isFinanceActive ? "bg-[#0A84FF]/15 text-white font-medium" : "text-white/55 hover:bg-white/5 hover:text-white")
+              }
+            >
+              <Landmark className={"size-4 shrink-0 " + (isFinanceActive ? "text-[#0A84FF]" : "text-white/40")} />
+              Finance
             </Link>
           )}
         </nav>

@@ -131,6 +131,21 @@ export async function action({ request }: Route.ActionArgs) {
       await callAdminApi(request, (accessToken) =>
         apiFetch(`/users/${id}`, { method: "PATCH", accessToken, body }),
       );
+      // Finance access has its own endpoint, which records every change in
+      // the finance history. A client can never have it, so moving someone to
+      // a client role takes it away.
+      const financeAccess = String(formData.get("financeAccess") ?? "");
+      const wasAccess = String(formData.get("currentFinanceAccess") ?? "none");
+      const nextAccess = role === "manager" || role === "admin" ? financeAccess || wasAccess : "none";
+      if (nextAccess !== wasAccess) {
+        await callAdminApi(request, (accessToken) =>
+          apiFetch(`/finance/access/${id}`, {
+            method: "PATCH",
+            accessToken,
+            body: { access: nextAccess },
+          }),
+        );
+      }
       return { ok: true };
     }
 
@@ -271,6 +286,11 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                     {ROLE_LABEL[person.role]}
                     {person.role === "user" && person.orgRole && (
                       <span className="text-white/30"> · {ORG_ROLE_LABEL[person.orgRole]}</span>
+                    )}
+                    {person.role !== "user" && person.financeAccess && person.financeAccess !== "none" && (
+                      <Badge variant="outline" className="ml-2 text-white/60">
+                        Finance: {person.financeAccess === "edit" ? "edit" : "view"}
+                      </Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-white/50">
@@ -519,6 +539,25 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                     </Select>
                   </div>
                 </>
+              )}
+
+              <input type="hidden" name="currentFinanceAccess" value={editing.financeAccess ?? "none"} />
+              {(editRole === "manager" || editRole === "admin") && (
+                <div className="space-y-2">
+                  <Label htmlFor="edit-financeAccess">Finance access</Label>
+                  <Select
+                    id="edit-financeAccess"
+                    name="financeAccess"
+                    defaultValue={editing.financeAccess ?? "none"}
+                  >
+                    <option value="none">None</option>
+                    <option value="view">Can view: reports, entries and history</option>
+                    <option value="edit">Can edit: add, change and delete entries</option>
+                  </Select>
+                  <p className="text-xs text-white/40">
+                    The company's books. Admins need it too; every change is kept in Finance → History.
+                  </p>
+                </div>
               )}
 
               {(editRole === "manager" || editRole === "admin") && (

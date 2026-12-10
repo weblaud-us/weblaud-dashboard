@@ -38,6 +38,7 @@ import {
   History,
   type LucideIcon,
   Gauge,
+  Landmark,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -162,6 +163,11 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/cpadmin/change-requests", label: "Change Requests", icon: Repeat },
       { to: "/cpadmin/audit-log", label: "Audit Log", icon: History },
     ],
+  },
+  {
+    // Always listed: without access the page explains how to get it.
+    label: "Company",
+    items: [{ to: "/cpadmin/finance", label: "Finance", icon: Landmark }],
   },
 ];
 

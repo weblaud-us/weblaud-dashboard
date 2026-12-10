@@ -1,5 +1,22 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
+/**
+ * The company's books, mounted under both /cpadmin and /portal so that admins
+ * and staff each use the sign-in they already have. The same files twice, so
+ * every route needs its own id. Who may see what is FinanceAccessGuard's job
+ * in the backend; see app/lib/finance.server.ts.
+ */
+function financeRoutes(area: "admin" | "portal") {
+  const id = (name: string) => ({ id: `${area}-finance${name}` });
+  return route("finance", "routes/finance/layout.tsx", id(""), [
+    index("routes/finance/overview.tsx", id("-overview")),
+    route("transactions", "routes/finance/transactions.tsx", id("-transactions")),
+    route("transactions/:id", "routes/finance/transactions.$id.tsx", id("-entry")),
+    route("balances", "routes/finance/balances.tsx", id("-balances")),
+    route("history", "routes/finance/history.tsx", id("-history")),
+  ]);
+}
+
 export default [
   // The Weblaud dashboard: the admin panel (/cpadmin) and the client portal
   // (/portal), plus the emailed-link pages (/sign, /email-preferences). The
@@ -68,6 +85,7 @@ export default [
     route("audit-log", "routes/admin/audit-log.tsx"),
     route("audit-log/:id", "routes/admin/audit-log.$id.tsx"),
     route("settings", "routes/admin/settings.tsx"),
+    financeRoutes("admin"),
     // Not in the nav: a deliberate-error button to confirm Sentry works. See LOCAL_TESTING.md.
     route("sentry-test", "routes/admin/sentry-test.tsx"),
   ]),
@@ -78,6 +96,7 @@ export default [
   route("cpadmin/invoices/:id/pdf", "routes/admin/invoices.$id.pdf.ts"),
   route("cpadmin/contracts/:id/certificate", "routes/admin/contracts.$id.certificate.ts"),
   route("cpadmin/contracts/:id/signed", "routes/admin/contracts.$id.signed.ts"),
+  route("cpadmin/finance/export", "routes/finance/export.ts", { id: "admin-finance-export" }),
 
   // Client/staff portal — the project-management dashboard. Separate cookie
   // session and layout from /cpadmin; see app/lib/portal.server.ts.
@@ -95,6 +114,7 @@ export default [
     route("settings", "routes/portal/settings.tsx"),
     // A client org's own people — client admins invite and manage; see portal-team.controller.ts.
     route("team", "routes/portal/team.tsx"),
+    financeRoutes("portal"),
     // Eight top-level tabs (Overview, Work, Updates, Discussion, Activity,
     // Files, Decisions, Billing) plus Time and Manage for staff; tabs with
     // sub-pages are layout routes. Every page reads the parent's
@@ -136,6 +156,7 @@ export default [
   ),
   // Outside the portal layout: resource routes with no component.
   route("portal/invoices/:id/pdf", "routes/portal/invoices.$id.pdf.ts"),
+  route("portal/finance/export", "routes/finance/export.ts", { id: "portal-finance-export" }),
   route("portal/contracts/:id/certificate", "routes/portal/contracts.$id.certificate.ts"),
   route("portal/contracts/:id/signed", "routes/portal/contracts.$id.signed.ts"),
   route("portal/contracts/:id/document", "routes/portal/contracts.$id.document.ts"),
