@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "~/components/ui/table";
 import { apiFetch, ApiError } from "~/lib/api.server";
+import { readShowcaseForm, ShowcaseFormError } from "~/lib/showcase-form";
 import { callAdminApi } from "~/lib/session.server";
 
 const ADMIN_API = "/client-showcase/admin";
@@ -34,26 +35,25 @@ export function loader({ request }: Route.LoaderArgs) {
   );
 }
 
-function readClient(form: FormData) {
-  const field = (name: string) => String(form.get(name) ?? "");
-
-  return {
-    name: field("name"),
-    projects: form.getAll("project").map((project) => ({
-      name: field(`project-name-${project}`),
-      summary: field(`project-summary-${project}`),
-      contribution: field(`project-contribution-${project}`),
-      links: form.getAll(`link-${project}`).map((link) => ({
-        label: field(`link-label-${link}`),
-        url: field(`link-url-${link}`),
-      })),
-    })),
+function uploadShowcaseImage(request: Request) {
+  return async (file: File) => {
+    const body = new FormData();
+    body.set("image", file, file.name);
+    const { url } = await callAdminApi(request, (accessToken) =>
+      apiFetch<{ url: string }>(`${ADMIN_API}/images`, {
+        method: "POST",
+        accessToken,
+        body,
+      }),
+    );
+    return url;
   };
 }
 
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData();
   const intent = form.get("intent");
+  const readClient = () => readShowcaseForm(form, uploadShowcaseImage(request));
 
   try {
     if (intent === "launch-drafts") {
@@ -70,11 +70,12 @@ export async function action({ request }: Route.ActionArgs) {
     }
 
     if (intent === "create") {
+      const body = await readClient();
       await callAdminApi(request, (accessToken) =>
         apiFetch(ADMIN_API, {
           method: "POST",
           accessToken,
-          body: readClient(form),
+          body,
         }),
       );
       return { ok: true };
@@ -82,11 +83,12 @@ export async function action({ request }: Route.ActionArgs) {
 
     if (intent === "update" && typeof form.get("id") === "string") {
       const id = encodeURIComponent(String(form.get("id")));
+      const body = await readClient();
       await callAdminApi(request, (accessToken) =>
         apiFetch(`${ADMIN_API}/${id}`, {
           method: "PUT",
           accessToken,
-          body: { ...readClient(form), published: form.get("status") === "published" },
+          body: { ...body, published: form.get("status") === "published" },
         }),
       );
       return { ok: true };
@@ -95,6 +97,7 @@ export async function action({ request }: Route.ActionArgs) {
     return { error: "Invalid showcase action." };
   } catch (error) {
     if (error instanceof Response) throw error;
+    if (error instanceof ShowcaseFormError) return { error: error.message };
     if (error instanceof ApiError) return { error: error.message };
     return { error: "Could not save the client showcase. Try again." };
   }
