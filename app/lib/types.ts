@@ -426,6 +426,7 @@ export interface LandingPageConfig {
 export type ContactSubmissionStatus = "new" | "read" | "spam";
 
 export interface ContactSubmission extends LeadPipelineFields {
+  inquiryType?: "direct" | "agency";
   _id: string;
   firstName: string;
   lastName: string;

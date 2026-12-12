@@ -62,7 +62,7 @@ export default function AdminContactSubmissionDetail({
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Message</CardTitle>
-              <CardDescription>What they sent through the contact form.</CardDescription>
+              <CardDescription>{submission.inquiryType === "agency" ? "White-label project brief from an agency." : "What they sent through the contact form."}</CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-white/70 whitespace-pre-wrap">

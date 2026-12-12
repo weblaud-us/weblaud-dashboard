@@ -34,18 +34,19 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { page, limit } = readPageParams(url);
   // The backend leaves spam out of the default list; the Spam tab asks for it.
   const showSpam = url.searchParams.get("view") === "spam";
+  const agency = !showSpam && url.searchParams.get("inquiryType") === "agency";
   const stageParam = url.searchParams.get("stage");
   const stage = !showSpam && isLeadStage(stageParam) ? stageParam : null;
   const result = await callAdminApi(request, (accessToken) =>
     apiFetch<Paginated<ContactSubmission>>(
-      `/contact/admin?page=${page}&limit=${limit}${showSpam ? "&status=spam" : ""}${
+      `/contact/admin?page=${page}&limit=${limit}${agency ? "&inquiryType=agency" : ""}${showSpam ? "&status=spam" : ""}${
         stage ? `&stage=${stage}` : ""
       }`,
       { accessToken },
     ),
   );
   redirectPastLastPage(url, result.meta);
-  return { result, showSpam, stage };
+  return { result, showSpam, stage, agency };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -99,7 +100,7 @@ const STATUS_DOT: Record<ContactSubmission["status"], string> = {
 export default function AdminContactSubmissions({
   loaderData,
 }: Route.ComponentProps) {
-  const { result, showSpam, stage } = loaderData;
+  const { result, showSpam, stage, agency } = loaderData;
   const submit = useSubmit();
   const navigation = useNavigation();
   const busyId =
@@ -122,7 +123,8 @@ export default function AdminContactSubmissions({
 
       <div className="mb-4 inline-flex rounded-lg border border-white/10 p-1 gap-1">
         {[
-          { label: "Inbox", to: "?", active: !showSpam },
+          { label: "Inbox", to: "?", active: !showSpam && !agency },
+          { label: "Agency briefs", to: "?inquiryType=agency", active: agency },
           { label: "Spam", to: "?view=spam", active: showSpam },
         ].map((tab) => (
           <Link
@@ -231,6 +233,7 @@ export default function AdminContactSubmissions({
                     )}
                   </TableCell>
                   <TableCell className="text-white/60 max-w-md min-w-[260px] whitespace-normal">
+                    {lead.inquiryType === "agency" && <span className="text-sm font-semibold">Agency brief</span>}
                     <p className="line-clamp-2 text-sm" title={lead.message}>
                       {lead.message}
                     </p>

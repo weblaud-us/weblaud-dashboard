@@ -15,6 +15,7 @@ export default [
     route("projects/new", "routes/admin/projects/new.tsx"),
     route("projects/:id", "routes/admin/projects/$id.tsx"),
     route("projects/:id/edit", "routes/admin/projects/edit.tsx"),
+    route("client-showcase", "routes/admin/client-showcase.tsx"),
     route("insights", "routes/admin/insights/index.tsx"),
     route("insights/new", "routes/admin/insights/new.tsx"),
     route("insights/:id", "routes/admin/insights/$id.tsx"),

@@ -125,6 +125,7 @@ const NAV_GROUPS: NavGroup[] = [
     label: "Content",
     items: [
       { to: "/cpadmin/projects", label: "Projects", icon: FolderKanban },
+      { to: "/cpadmin/client-showcase", label: "Client Showcase", icon: Building2 },
       { to: "/cpadmin/insights", label: "Insights", icon: Newspaper },
       { to: "/cpadmin/services", label: "Services", icon: Wrench },
       { to: "/cpadmin/careers", label: "Careers", icon: Briefcase },
