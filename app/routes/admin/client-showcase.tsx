@@ -163,10 +163,30 @@ export default function ClientShowcaseAdmin({ loaderData }: Route.ComponentProps
             <TableBody>
               {clients.map((client) => (
                 <TableRow key={client._id}>
-                  <TableCell className="max-w-xs whitespace-normal font-medium [overflow-wrap:anywhere]">
-                    {client.name}
+                  <TableCell className="max-w-xs whitespace-normal">
+                    <div className="flex items-center gap-3">
+                      {client.logo ? (
+                        <img
+                          src={client.logo}
+                          alt=""
+                          width={36}
+                          height={36}
+                          className="size-9 shrink-0 rounded-md bg-[#ffffff] object-contain p-1"
+                        />
+                      ) : (
+                        <span
+                          aria-hidden
+                          className="flex size-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/5 text-xs font-semibold text-white/60"
+                        >
+                          {client.name.trim().charAt(0).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="font-medium [overflow-wrap:anywhere]">{client.name}</span>
+                    </div>
                   </TableCell>
-                  <TableCell>{client.projects.length}</TableCell>
+                  <TableCell className="max-w-sm whitespace-normal text-sm text-white/70 [overflow-wrap:anywhere]">
+                    {client.projects.map(({ name }) => name).filter(Boolean).join(", ") || "None yet"}
+                  </TableCell>
                   <TableCell>
                     <Badge variant={client.published ? "default" : "outline"}>
                       {client.published ? "Published" : "Draft"}
