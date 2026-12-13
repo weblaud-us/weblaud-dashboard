@@ -15,6 +15,17 @@ export function stripQuery(url: string): string {
   return cut === -1 ? url : url.slice(0, cut);
 }
 
+/**
+ * stripQuery, plus the links whose secret is part of the path: document
+ * signing (/sign/:token) and invoice payment (/portal/pay/:id/:token), with
+ * the API calls behind them.
+ */
+export function redactUrl(url: string): string {
+  return stripQuery(url)
+    .replace(/(\/(?:sign|public\/documents)\/)[^/]+/, "$1[token]")
+    .replace(/(\/(?:portal\/pay|public\/invoices)\/[^/]+\/)[^/]+/, "$1[token]");
+}
+
 type ScrubbableEvent = {
   request?: {
     url?: string;
@@ -36,7 +47,7 @@ export function scrubSentryEvent<T>(event: T): T {
     delete e.request.cookies;
     delete e.request.query_string;
     delete e.request.env;
-    if (e.request.url) e.request.url = stripQuery(e.request.url);
+    if (e.request.url) e.request.url = redactUrl(e.request.url);
     if (e.request.headers) {
       e.request.headers = Object.fromEntries(
         Object.entries(e.request.headers).filter(([name]) => SAFE_HEADERS.has(name.toLowerCase())),
@@ -48,10 +59,10 @@ export function scrubSentryEvent<T>(event: T): T {
   for (const crumb of e.breadcrumbs ?? []) {
     for (const key of ["url", "to", "from"]) {
       const value = crumb.data?.[key];
-      if (typeof value === "string") crumb.data![key] = stripQuery(value);
+      if (typeof value === "string") crumb.data![key] = redactUrl(value);
     }
   }
-  if (e.transaction) e.transaction = stripQuery(e.transaction);
+  if (e.transaction) e.transaction = redactUrl(e.transaction);
   return event;
 }
 

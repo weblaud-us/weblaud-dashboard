@@ -155,6 +155,23 @@ $env:DEV_COUNTRY="DE"; npm run dev
 - [ ] The home page shows the "Cookies and analytics" banner. Decline and Accept both close it, and "Cookie settings" in the footer reopens it.
 - [ ] To return to normal: `Remove-Item Env:DEV_COUNTRY`, then `npm run dev` again.
 
+**2.8 Finance.** Finance saves each change and its history row together, which needs the replica set that `pnpm local:up` starts. To test with your own figures, import the spreadsheet into the **local** database (the file stays out of git):
+
+```powershell
+cd E:\WebLaud\Products\weblaud\backend
+pnpm import:finance:local "..\WEBLAUD_LLC_v17.xlsx"            # dry run: compares 63 totals with the sheet
+pnpm import:finance:local "..\WEBLAUD_LLC_v17.xlsx" --apply    # writes, once
+```
+
+- [ ] As `admin@…`, open **Company → Finance**. It explains that you have no access: nobody does, admins included, until it is given.
+- [ ] On **People**, edit `admin@…` and set **Finance access** to *Can edit*; set `pm@…` to *Can view*. A client's edit dialog has no such choice.
+- [ ] Overview's balance is the same as the sheet's Fund balance. "Should be in hand" is the balance plus what the company owes people.
+- [ ] Add an expense, edit its amount, delete it (a reason is required), then restore it. Its page lists all four changes, and **History** lists them too.
+- [ ] **Export CSV** downloads the entries the filters show.
+- [ ] As `pm@…` in the portal: **Finance** is in the menu, every tab opens, and there is no Add, Edit or Delete.
+- [ ] Set `pm@…` back to *None*. Their next click on Finance says they have no access, and the menu item is gone.
+- [ ] As `client@…` or `unassigned@…`: no Finance in the menu, and `/portal/finance` says they have no access.
+
 ### When you're done
 
 ```powershell

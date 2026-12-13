@@ -4,9 +4,14 @@ import { callAdminApi, requireAdminUser } from "~/lib/session.server";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { ProfileForm } from "~/components/account/profile-form";
 import { ChangePasswordForm } from "~/components/account/change-password-form";
+import { InvoiceSettingsForm, parseInvoiceSettings } from "~/components/admin/invoice-settings-form";
+import type { InvoiceSettings } from "~/lib/types";
 
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requireAdminUser(request);
+  const invoiceSettings = await callAdminApi(request, (accessToken) =>
+    apiFetch<InvoiceSettings>("/invoice-settings", { accessToken }),
+  );
   // Resolved here, not in the component — resolveMediaUrl lives in
   // api.server.ts, and calling it from the component body (rather than a
   // loader/action) pulls that whole server-only module into the client
@@ -14,7 +19,11 @@ export async function loader({ request }: Route.LoaderArgs) {
   // loader/action/middleware/headers exports, so this was a hard build
   // failure ("Server-only module referenced by client"), not just a lint
   // nit.
-  return { user, avatarUrl: user.avatar ? resolveMediaUrl(user.avatar) : undefined };
+  return {
+    user,
+    avatarUrl: user.avatar ? resolveMediaUrl(user.avatar) : undefined,
+    invoiceSettings,
+  };
 }
 
 export async function action({ request }: Route.ActionArgs) {
@@ -46,6 +55,17 @@ export async function action({ request }: Route.ActionArgs) {
       return { ok: true };
     }
 
+    if (intent === "invoice-settings") {
+      await callAdminApi(request, (accessToken) =>
+        apiFetch("/invoice-settings", {
+          method: "PATCH",
+          accessToken,
+          body: parseInvoiceSettings(formData),
+        }),
+      );
+      return { ok: true };
+    }
+
     return { error: "Unknown action." };
   } catch (err) {
     if (err instanceof Response) throw err;
@@ -55,14 +75,15 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 export default function AdminSettings({ loaderData }: Route.ComponentProps) {
-  const { user, avatarUrl } = loaderData;
+  const { user, avatarUrl, invoiceSettings } = loaderData;
 
   return (
     <div className="max-w-3xl">
-      <AdminPageHeader title="Settings" description="Manage your profile and password." />
+      <AdminPageHeader title="Settings" description="Manage your profile, password and invoice details." />
       <div className="space-y-6">
         <ProfileForm user={user} avatarUrl={avatarUrl} />
         <ChangePasswordForm />
+        <InvoiceSettingsForm settings={invoiceSettings} />
       </div>
     </div>
   );

@@ -65,6 +65,7 @@ export async function action({ request }: Route.ActionArgs) {
       address: String(formData.get("address") ?? ""),
       taxId: String(formData.get("taxId") ?? ""),
       defaultCurrency: String(formData.get("defaultCurrency") ?? "USD"),
+      invoiceCode: String(formData.get("invoiceCode") ?? "").trim().toUpperCase(),
       notes: String(formData.get("notes") ?? ""),
     };
 
@@ -257,6 +258,21 @@ export default function AdminOrganizations({ loaderData }: Route.ComponentProps)
                 <Label htmlFor="taxId">Tax ID</Label>
                 <Input id="taxId" name="taxId" defaultValue={editingOrg?.taxId} />
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="invoiceCode">Invoice code</Label>
+              <Input
+                id="invoiceCode"
+                name="invoiceCode"
+                placeholder="Automatic"
+                pattern="[A-Za-z0-9]{1,6}"
+                title="Up to 6 letters or digits"
+                defaultValue={editingOrg?.invoiceCode}
+              />
+              <p className="text-xs text-white/40">
+                The client's part of its invoice numbers: SN gives WL-SN-001. Changing it starts a new sequence.
+              </p>
             </div>
 
             <div className="space-y-2">
