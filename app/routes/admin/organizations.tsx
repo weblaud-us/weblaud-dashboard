@@ -122,7 +122,7 @@ export default function AdminOrganizations({ loaderData }: Route.ComponentProps)
         <ListSearch value={query} onChange={setQuery} placeholder="Search organizations..." className="mb-4" />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {organizations.length === 0 ? (
           <EmptyState
             icon={Building2}
@@ -138,46 +138,46 @@ export default function AdminOrganizations({ loaderData }: Route.ComponentProps)
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Name</TableHead>
-                <TableHead className="text-white/60">Billing Email</TableHead>
-                <TableHead className="text-white/60">Currency</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Name</TableHead>
+                <TableHead className="text-ink-secondary">Billing Email</TableHead>
+                <TableHead className="text-ink-secondary">Currency</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
-                  <TableCell colSpan={5} className="text-white/40 py-8 text-center">
+                <TableRow className="border-border">
+                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
                     No organizations match "{query}".
                   </TableCell>
                 </TableRow>
               )}
               {filtered.map((org) => (
-                <TableRow key={org._id} className="border-white/10">
-                  <TableCell>
+                <TableRow key={org._id} className="border-border">
+                  <TableCell mobileLabel="Name">
                     <Link
                       to={`/cpadmin/organizations/${org._id}`}
-                      className="text-white font-medium hover:text-primary-bright transition-colors"
+                      className="text-foreground font-medium hover:text-primary-bright transition-colors"
                     >
                       {org.name}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-white/50">{org.billingEmail}</TableCell>
-                  <TableCell className="text-white/50">{org.defaultCurrency}</TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Billing Email" detail className="text-muted-foreground">{org.billingEmail}</TableCell>
+                  <TableCell mobileLabel="Currency" detail className="text-muted-foreground">{org.defaultCurrency}</TableCell>
+                  <TableCell mobileLabel="Status">
                     <Badge variant={org.isActive ? "default" : "secondary"}>
                       {org.isActive ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Link to={`/cpadmin/organizations/${org._id}`}>
-                      <Button variant="ghost" size="sm">
+                  <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to={`/cpadmin/organizations/${org._id}`}>
                         <Eye className="size-3.5" />
                         View
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => setEditing(org)}>
                       Edit
                     </Button>
@@ -270,7 +270,7 @@ export default function AdminOrganizations({ loaderData }: Route.ComponentProps)
                 title="Up to 6 letters or digits"
                 defaultValue={editingOrg?.invoiceCode}
               />
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-muted-foreground">
                 The client's part of its invoice numbers: SN gives WL-SN-001. Changing it starts a new sequence.
               </p>
             </div>
@@ -286,7 +286,7 @@ export default function AdminOrganizations({ loaderData }: Route.ComponentProps)
             </div>
 
             {fetcher.data && "error" in fetcher.data && fetcher.data.error && (
-              <p className="text-red-400 text-sm">{fetcher.data.error}</p>
+              <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>
             )}
 
             <DialogFooter>

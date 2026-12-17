@@ -51,12 +51,12 @@ export function AdminPagination({
     cn(
       buttonVariants({ variant: active ? "outline" : "ghost", size: "icon" }),
       "size-8 text-xs",
-      !active && "text-white/60 hover:text-white",
+      !active && "text-ink-secondary hover:text-foreground",
     );
   const edgeLink = (disabled: boolean) =>
     cn(
       buttonVariants({ variant: "ghost", size: "sm" }),
-      "gap-1 text-white/60 hover:text-white",
+      "gap-1 text-ink-secondary hover:text-foreground",
       disabled && "pointer-events-none opacity-30",
     );
 
@@ -64,21 +64,21 @@ export function AdminPagination({
     <nav
       aria-label="pagination"
       className={cn(
-        "mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+        "mt-4 flex flex-wrap items-center gap-3 justify-between",
         className,
       )}
     >
-      <div className="flex items-center gap-4 text-xs text-white/50">
+      <div className="flex items-center gap-4 text-xs text-muted-foreground">
         <span>
-          Showing <span className="text-white/80">{from}–{to}</span> of{" "}
-          <span className="text-white/80">{total}</span> {noun}
+          Showing <span className="text-ink-secondary">{from}–{to}</span> of{" "}
+          <span className="text-ink-secondary">{total}</span> {noun}
         </span>
         <label className="flex items-center gap-2">
           Rows
           <select
             value={limit}
             onChange={(e) => setLimit(e.target.value)}
-            className="rounded-md border border-white/10 bg-black/40 px-2 py-1 text-xs text-white focus:outline-none focus:border-primary/50 [&>option]:bg-card-bg"
+            className="rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary/50 [&>option]:bg-card shadow-surface"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
@@ -89,9 +89,10 @@ export function AdminPagination({
         </label>
       </div>
 
-      <ul className="flex items-center gap-1">
+      <ul className="flex flex-wrap items-center gap-1">
         <li>
           <Link
+            aria-label="Previous page"
             to={hrefFor(page - 1)}
             aria-disabled={page <= 1}
             tabIndex={page <= 1 ? -1 : undefined}
@@ -103,7 +104,7 @@ export function AdminPagination({
         </li>
         {pageWindow(page, totalPages).map((p, i) =>
           p === null ? (
-            <li key={`gap-${i}`} aria-hidden className="flex size-8 items-center justify-center text-white/30">
+            <li key={`gap-${i}`} aria-hidden className="flex size-8 items-center justify-center text-muted-foreground">
               <MoreHorizontal className="size-4" />
             </li>
           ) : (
@@ -120,6 +121,7 @@ export function AdminPagination({
         )}
         <li>
           <Link
+            aria-label="Next page"
             to={hrefFor(page + 1)}
             aria-disabled={page >= totalPages}
             tabIndex={page >= totalPages ? -1 : undefined}

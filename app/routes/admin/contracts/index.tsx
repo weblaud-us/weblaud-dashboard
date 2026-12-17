@@ -1,18 +1,17 @@
-import { useState } from "react";
-import { Link, useFetcher } from "react-router";
+import { RecordFilters, useAttentionFilter } from "~/components/admin/attention-filter";
+import { matchesSearch } from "~/lib/attention";
+import { ConfirmAction } from "~/components/admin/confirm-action";
+import { Link } from "react-router";
 import type { Route } from "./+types/index";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
-import type { Contract, ContractType, Organization } from "~/lib/types";
-import { DOCUMENT_TYPE_PLURAL } from "~/lib/types";
+import type { Contract, Organization } from "~/lib/types";
 import { ADMIN_STATUS_LABEL, STATUS_VARIANT, documentTypeLabel } from "~/lib/documents";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { EmptyState } from "~/components/admin/empty-state";
-import { ListSearch } from "~/components/admin/list-search";
 import { FileSignature, Plus, Ban, Pencil, Eye, PenLine } from "lucide-react";
-import { cn } from "~/lib/utils";
 import {
   Table,
   TableBody,
@@ -53,47 +52,46 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 function RowActions({ contract }: { contract: Contract }) {
-  const fetcher = useFetcher();
-  const isBusy = fetcher.state !== "idle";
   const terminal = contract.status === "accepted" || contract.status === "void";
 
   return (
-    <div className="flex items-center justify-end gap-2">
-      <Link to={`/cpadmin/contracts/${contract._id}`}>
-        <Button type="button" size="sm" variant="ghost">
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <Button asChild size="sm" variant="ghost">
+        <Link to={`/cpadmin/contracts/${contract._id}`}>
           <Eye className="size-3.5" />
           View
-        </Button>
-      </Link>
+        </Link>
+      </Button>
       {/*
         Sending now asks how (portal or secure link) and to whom, so it lives
         on the detail page rather than as a one-click row action.
       */}
       {contract.status === "client_signed" && (
-        <Link to={`/cpadmin/contracts/${contract._id}`}>
-          <Button type="button" size="sm" variant="outline">
+        <Button asChild size="sm" variant="outline">
+          <Link to={`/cpadmin/contracts/${contract._id}`}>
             <PenLine className="size-3.5" />
             Countersign
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       )}
       {contract.status === "draft" && (
-        <Link to={`/cpadmin/contracts/${contract._id}/edit`}>
-          <Button type="button" size="sm" variant="ghost">
+        <Button asChild size="sm" variant="ghost">
+          <Link to={`/cpadmin/contracts/${contract._id}/edit`}>
             <Pencil className="size-3.5" />
             Edit
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       )}
       {!terminal && (
-        <fetcher.Form method="post">
-          <input type="hidden" name="intent" value="void" />
-          <input type="hidden" name="id" value={contract._id} />
-          <Button type="submit" size="sm" variant="destructive" disabled={isBusy}>
-            <Ban className="size-3.5" />
-            Void
-          </Button>
-        </fetcher.Form>
+        <ConfirmAction
+          id={contract._id}
+          intent="void"
+          label="Void document"
+          title="Void document?"
+          description={`This withdraws “${contract.title}” and prevents further signatures.`}
+        >
+          <Ban className="size-3.5" /> Void
+        </ConfirmAction>
       )}
     </div>
   );
@@ -101,23 +99,19 @@ function RowActions({ contract }: { contract: Contract }) {
 
 export default function AdminContractsIndex({ loaderData }: Route.ComponentProps) {
   const { contracts } = loaderData;
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState<ContractType | null>(null);
+  const filters = useAttentionFilter("contracts");
+  const { query, status, type } = filters;
 
   const needsCountersign = contracts.filter((c) => c.status === "client_signed").length;
   const presentTypes = Array.from(new Set(contracts.map((c) => c.type ?? "contract")));
 
-  const filtered = contracts.filter((c) => {
-    if (type && (c.type ?? "contract") !== type) return false;
-    const q = query.toLowerCase();
-    if (!q) return true;
-    const org = c.organization as Organization | undefined;
-    return (
-      c.title.toLowerCase().includes(q) ||
-      (typeof org === "object" && org?.name?.toLowerCase().includes(q)) ||
-      (c.recipient?.email?.toLowerCase().includes(q) ?? false)
-    );
-  });
+  const filtered = contracts
+    .filter((item) => !status || item.status === status)
+    .filter((c) => {
+      if (type && (c.type ?? "contract") !== type) return false;
+      const org = typeof c.organization === "object" ? c.organization : null;
+      return matchesSearch(query, c.title, org?.name, c.recipient?.email);
+    });
 
   return (
     <div>
@@ -125,108 +119,105 @@ export default function AdminContractsIndex({ loaderData }: Route.ComponentProps
         title="Documents"
         description="Contracts, quotations, NDAs and proposals clients review and sign."
         actions={
-          <Link to="/cpadmin/contracts/new">
-            <Button>
+          <Button asChild>
+            <Link to="/cpadmin/contracts/new">
               <Plus className="size-4" />
               New document
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
       {needsCountersign > 0 && (
-        <div className="mb-4 rounded-lg border border-[#0A84FF]/25 bg-[#0A84FF]/[0.07] px-4 py-3">
-          <p className="text-sm text-white">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 rounded-lg border border-primary/25 bg-primary/[0.07] px-4 py-3">
+          <p className="text-sm text-foreground">
             <strong>{needsCountersign}</strong> document
-            {needsCountersign === 1 ? " is" : "s are"} signed by the client and
-            waiting on your countersignature.
+            {needsCountersign === 1 ? " is" : "s are"} signed by the client and waiting on your
+            countersignature.
           </p>
-        </div>
-      )}
-
-      {contracts.length > 0 && (
-        <div className="mb-4 space-y-3">
-          <ListSearch
-            value={query}
-            onChange={setQuery}
-            placeholder="Search by title, client or recipient..."
-          />
-          {presentTypes.length > 1 && (
-            <div className="flex flex-wrap gap-2">
-              <TypeChip active={!type} onClick={() => setType(null)}>
-                All
-              </TypeChip>
-              {presentTypes.map((t) => (
-                <TypeChip key={t} active={type === t} onClick={() => setType(t)}>
-                  {DOCUMENT_TYPE_PLURAL[t] ?? "Other"}
-                </TypeChip>
-              ))}
-            </div>
+          {(status !== "client_signed" || type || query) && (
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+              onClick={() => filters.reset("client_signed")}
+            >
+              Review documents
+            </button>
           )}
         </div>
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      {contracts.length > 0 && (
+        <RecordFilters
+          filters={filters}
+          placeholder="Title, client or recipient"
+          shown={filtered.length}
+          total={contracts.length}
+          types={presentTypes}
+        />
+      )}
+
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {contracts.length === 0 ? (
           <EmptyState
             icon={FileSignature}
             title="No documents yet"
             description="Draft a contract, quotation, NDA or proposal and send it for signature."
             action={
-              <Link to="/cpadmin/contracts/new">
-                <Button size="sm">
+              <Button asChild size="sm">
+                <Link to="/cpadmin/contracts/new">
                   <Plus className="size-4" />
                   New document
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Title</TableHead>
-                <TableHead className="text-white/60">Type</TableHead>
-                <TableHead className="text-white/60">Client</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Title</TableHead>
+                <TableHead className="text-ink-secondary">Type</TableHead>
+                <TableHead className="text-ink-secondary">Client</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
-                  <TableCell colSpan={5} className="text-white/40 py-8 text-center">
-                    No documents match this search.
+                <TableRow className="border-border">
+                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
+                    No results match these filters.
                   </TableCell>
                 </TableRow>
               )}
               {filtered.map((contract) => {
                 const org = contract.organization as Organization | undefined;
                 return (
-                  <TableRow key={contract._id} className="border-white/10">
-                    <TableCell>
+                  <TableRow key={contract._id} className="border-border">
+                    <TableCell mobileLabel="Title">
                       <Link
                         to={`/cpadmin/contracts/${contract._id}`}
-                        className="text-white font-medium hover:text-primary-bright transition-colors"
+                        className="text-foreground font-medium hover:text-primary-bright transition-colors"
                       >
                         {contract.title}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-white/50">
+                    <TableCell mobileLabel="Type" detail className="text-muted-foreground">
                       {documentTypeLabel(contract.type)}
                     </TableCell>
-                    <TableCell className="text-white/50">
+                    <TableCell mobileLabel="Client" detail className="text-muted-foreground">
                       {/* A document sent by link may have no organization yet — show who it went to instead. */}
                       {typeof org === "object" && org?.name
                         ? org.name
                         : (contract.recipient?.email ?? "—")}
                     </TableCell>
-                    <TableCell>
+                    <TableCell mobileLabel="Status">
                       <Badge variant={STATUS_VARIANT[contract.status]}>
                         {ADMIN_STATUS_LABEL[contract.status]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell mobileLabel="Actions" className="text-right">
                       <RowActions contract={contract} />
                     </TableCell>
                   </TableRow>
@@ -237,31 +228,5 @@ export default function AdminContractsIndex({ loaderData }: Route.ComponentProps
         )}
       </div>
     </div>
-  );
-}
-
-function TypeChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "rounded-full border px-3 py-1 text-xs transition-colors",
-        active
-          ? "border-[#0A84FF]/40 bg-[#0A84FF]/15 text-white"
-          : "border-white/10 text-white/55 hover:border-white/20 hover:text-white",
-      )}
-    >
-      {children}
-    </button>
   );
 }

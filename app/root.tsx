@@ -6,6 +6,7 @@ import {
   Scripts,
   ScrollRestoration,
   useLocation,
+  useMatches,
   useRouteLoaderData,
   type ShouldRevalidateFunctionArgs,
 } from "react-router";
@@ -19,7 +20,8 @@ import "@fontsource/barlow/700.css";
 import type { Route } from "./+types/root";
 import { COMPANY } from "./lib/constants";
 import "./app.css";
-import { Toaster } from "./components/ui/sonner";
+import { DashboardTheme } from "./components/dashboard/theme";
+import { themeBootstrap } from "./lib/dashboard-theme";
 import ErrorPage from "./components/ui/error-page";
 
 /**
@@ -61,16 +63,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // Undefined while an error boundary renders after the root loader failed.
   const rootData = useRouteLoaderData<typeof loader>("root");
 
+  const dashboard = useMatches().some(
+    ({ id }) => id === "routes/admin/layout" || id === "routes/portal/layout",
+  );
   return (
-    // Dark only. "dark" sits on <body>, not on each layout's wrapper, because
-    // Radix dropdowns and dialogs portal their content to document.body: on a
-    // wrapper the .dark variables never reached them, and popovers rendered
-    // white-on-white.
-    <html lang="en" data-theme="dark">
+    <html
+      lang="en"
+      data-dashboard={dashboard ? "" : undefined}
+      data-theme="dark"
+      suppressHydrationWarning
+    >
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
+        {dashboard && <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />}
         <Links />
         {rootData?.sentryDsn && (
           <>
@@ -79,9 +86,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </>
         )}
       </head>
-      <body className="dark [overflow-x:clip] antialiased">
-        {children}
-        <Toaster />
+      <body className={dashboard ? "antialiased" : "dark [overflow-x:clip] antialiased"}>
+        <DashboardTheme active={dashboard}>{children}</DashboardTheme>
         <ScrollRestoration />
         <Scripts />
       </body>

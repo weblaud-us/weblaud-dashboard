@@ -1,3 +1,14 @@
+import { LeadPipelineActions } from "~/components/admin/lead-pipeline";
+import { handleLeadPipelineIntent, resumeConversion } from "~/lib/lead-actions.server";
+export async function action({ request, params }: Route.ActionArgs) {
+  const form = await request.formData();
+  form.set("id", params.id);
+  return (
+    (await handleLeadPipelineIntent(request, form, "/contact/admin")) ?? {
+      error: "Unknown action.",
+    }
+  );
+}
 import { Link } from "react-router";
 import type { Route } from "./+types/contact-submissions.$id";
 import { apiFetch } from "~/lib/api.server";
@@ -5,13 +16,7 @@ import { callAdminApi } from "~/lib/session.server";
 import type { ContactSubmission } from "~/lib/types";
 import { BUDGET_LABEL, TIMELINE_LABEL } from "~/lib/leads";
 import { Badge } from "~/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { LeadPipelineCard } from "~/components/admin/lead-pipeline-card";
 import { LocalTime } from "~/components/ui/local-time";
@@ -20,7 +25,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const submission = await callAdminApi(request, (accessToken) =>
     apiFetch<ContactSubmission>(`/contact/admin/${params.id}`, { accessToken }),
   );
-  return { submission };
+  return { submission, resume: await resumeConversion(request, "contact-" + params.id) };
 }
 
 const STATUS_LABEL: Record<ContactSubmission["status"], string> = {
@@ -38,9 +43,7 @@ const STATUS_VARIANT: Record<
   spam: "destructive",
 };
 
-export default function AdminContactSubmissionDetail({
-  loaderData,
-}: Route.ComponentProps) {
+export default function AdminContactSubmissionDetail({ loaderData }: Route.ComponentProps) {
   const { submission } = loaderData;
   const name = `${submission.firstName} ${submission.lastName}`.trim();
 
@@ -62,12 +65,14 @@ export default function AdminContactSubmissionDetail({
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Message</CardTitle>
-              <CardDescription>{submission.inquiryType === "agency" ? "White-label project brief from an agency." : "What they sent through the contact form."}</CardDescription>
+              <CardDescription>
+                {submission.inquiryType === "agency"
+                  ? "White-label project brief from an agency."
+                  : "What they sent through the contact form."}
+              </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-white/70 whitespace-pre-wrap">
-                {submission.message}
-              </p>
+              <p className="text-sm text-ink-secondary whitespace-pre-wrap">{submission.message}</p>
             </CardContent>
           </Card>
 
@@ -77,7 +82,7 @@ export default function AdminContactSubmissionDetail({
                 <CardTitle className="text-base">Why this was filed as spam</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-white/70">{submission.spamReason}</p>
+                <p className="text-sm text-ink-secondary">{submission.spamReason}</p>
               </CardContent>
             </Card>
           )}
@@ -91,39 +96,34 @@ export default function AdminContactSubmissionDetail({
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Email</dt>
-                  <dd className="text-white/90 break-all text-right">
-                    <a
-                      href={`mailto:${submission.email}`}
-                      className="text-[#0A84FF] hover:underline"
-                    >
+                  <dt className="text-muted-foreground">Email</dt>
+                  <dd className="text-foreground break-all text-right">
+                    <a href={`mailto:${submission.email}`} className="text-primary hover:underline">
                       {submission.email}
                     </a>
                   </dd>
                 </div>
                 {submission.phone && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Phone</dt>
-                    <dd className="text-white/90">{submission.phone}</dd>
+                    <dt className="text-muted-foreground">Phone</dt>
+                    <dd className="text-foreground">{submission.phone}</dd>
                   </div>
                 )}
                 {submission.budget && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Budget</dt>
-                    <dd className="text-white/90">{BUDGET_LABEL[submission.budget]}</dd>
+                    <dt className="text-muted-foreground">Budget</dt>
+                    <dd className="text-foreground">{BUDGET_LABEL[submission.budget]}</dd>
                   </div>
                 )}
                 {submission.timeline && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Timeline</dt>
-                    <dd className="text-white/90">
-                      {TIMELINE_LABEL[submission.timeline]}
-                    </dd>
+                    <dt className="text-muted-foreground">Timeline</dt>
+                    <dd className="text-foreground">{TIMELINE_LABEL[submission.timeline]}</dd>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Received</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Received</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={submission.createdAt} withTime />
                   </dd>
                 </div>
@@ -131,6 +131,17 @@ export default function AdminContactSubmissionDetail({
             </CardContent>
           </Card>
 
+          {submission.status !== "spam" && submission.email && (
+            <div className="flex gap-2">
+              <LeadPipelineActions
+                resume={loaderData.resume}
+                leadId={submission._id}
+                lead={submission}
+                email={submission.email}
+                name={name}
+              />
+            </div>
+          )}
           <LeadPipelineCard lead={submission} />
         </div>
       </div>
@@ -138,7 +149,7 @@ export default function AdminContactSubmissionDetail({
       <p className="mt-6">
         <Link
           to="/cpadmin/contact-submissions"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to contact submissions
         </Link>

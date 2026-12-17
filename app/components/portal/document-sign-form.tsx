@@ -87,10 +87,10 @@ export function DocumentSignForm({
         {documentId && <input type="hidden" name="id" value={documentId} />}
 
         <div>
-          <p className="text-sm font-medium text-white">
+          <p className="text-sm font-medium text-white dashboard:text-foreground">
             Decline this {documentLabel}
           </p>
-          <p className="text-xs text-white/40 mt-0.5">
+          <p className="text-xs text-white/40 dashboard:text-muted-foreground mt-0.5">
             WebLaud is notified straight away. A declined {documentLabel} is
             re-issued rather than re-opened, so you can&apos;t undo this.
           </p>
@@ -109,7 +109,7 @@ export function DocumentSignForm({
 
         <div className="space-y-2 max-w-lg">
           <Label htmlFor={`${idPrefix}-reason`}>
-            Reason <span className="text-white/40">(optional)</span>
+            Reason <span className="text-white/40 dashboard:text-muted-foreground">(optional)</span>
           </Label>
           <Textarea
             id={`${idPrefix}-reason`}
@@ -145,7 +145,7 @@ export function DocumentSignForm({
       <input type="hidden" name="intent" value="sign" />
       {documentId && <input type="hidden" name="id" value={documentId} />}
 
-      <p className="text-sm font-medium text-white">Sign this {documentLabel}</p>
+      <p className="text-sm font-medium text-white dashboard:text-foreground">Sign this {documentLabel}</p>
 
       <div className="grid gap-3 sm:grid-cols-2 max-w-xl">
         <div className="space-y-2">
@@ -161,7 +161,7 @@ export function DocumentSignForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-title`}>
-            Title <span className="text-white/40">(optional)</span>
+            Title <span className="text-white/40 dashboard:text-muted-foreground">(optional)</span>
           </Label>
           <Input
             id={`${idPrefix}-title`}
@@ -183,7 +183,7 @@ export function DocumentSignForm({
             defaultValue={defaultEmail}
             placeholder="you@company.com"
           />
-          <p className="text-[11px] text-white/40">
+          <p className="text-[11px] text-white/40 dashboard:text-muted-foreground">
             Where your signed copy is sent.
           </p>
         </div>
@@ -204,7 +204,7 @@ export function DocumentSignForm({
           required
           className="mt-0.5 size-4 shrink-0 rounded border-white/20 bg-white/5 accent-[#0A84FF]"
         />
-        <span className="text-xs text-white/60 leading-relaxed">
+        <span className="text-xs text-white/60 dashboard:text-ink-secondary leading-relaxed">
           {consentLabel ??
             `I agree that typing my name above is my electronic signature, and that signing this ${documentLabel} electronically is legally binding.`}
         </span>

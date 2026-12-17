@@ -116,7 +116,7 @@ export default function PortalReviewQueue({ loaderData }: Route.ComponentProps) 
       />
 
       {updates.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+        <div className="rounded-xl border border-border bg-card shadow-surface">
           <EmptyState icon={ClipboardCheck} title="Nothing to review" description="You're all caught up." />
         </div>
       ) : (
@@ -127,16 +127,16 @@ export default function PortalReviewQueue({ loaderData }: Route.ComponentProps) 
             const initials = author ? `${author.firstName[0] ?? ""}${author.lastName[0] ?? ""}`.toUpperCase() : "";
 
             return (
-              <div key={update._id} className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
+              <div key={update._id} className="rounded-xl border border-border bg-card shadow-surface p-5">
                 <div className="flex items-start justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2.5">
                     <Avatar size="sm">
                       {author?.avatar && <AvatarImage src={author.avatar} alt="" />}
-                      <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+                      <AvatarFallback className="text-xs">{initials}</AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="text-sm text-white font-medium">{update.title}</p>
-                      <p className="text-xs text-white/40">
+                      <p className="text-sm text-foreground font-medium">{update.title}</p>
+                      <p className="text-xs text-muted-foreground">
                         {authorName(update.author)} ·{" "}
                         {project && (
                           <Link to={`/portal/projects/${project._id}`} className="hover:underline">
@@ -149,12 +149,12 @@ export default function PortalReviewQueue({ loaderData }: Route.ComponentProps) 
                   <Badge variant="secondary">Pending review</Badge>
                 </div>
 
-                <p className="text-sm text-white/70 whitespace-pre-wrap">{update.body}</p>
+                <p className="text-sm text-ink-secondary whitespace-pre-wrap">{update.body}</p>
                 {update.progressValue !== undefined && (
-                  <p className="text-xs text-white/40 mt-2">Progress estimate: {update.progressValue}%</p>
+                  <p className="text-xs text-muted-foreground mt-2">Progress estimate: {update.progressValue}%</p>
                 )}
 
-                <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/10">
+                <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border">
                   <ApproveButton id={update._id} />
                   <RejectForm id={update._id} />
                 </div>

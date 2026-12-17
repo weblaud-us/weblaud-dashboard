@@ -2,7 +2,13 @@ import { Link } from "react-router";
 import type { Route } from "./+types/$id";
 import { apiFetch } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
-import type { ClientProject, Feature, MilestoneStatus, Organization, ProjectStaffRef } from "~/lib/types";
+import type {
+  ClientProject,
+  Feature,
+  MilestoneStatus,
+  Organization,
+  ProjectStaffRef,
+} from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
@@ -85,10 +91,10 @@ function PersonRow({ member }: { member: ProjectStaffRef }) {
         <AvatarFallback>{initials(member)}</AvatarFallback>
       </Avatar>
       <div className="min-w-0">
-        <p className="text-sm text-white/90 truncate">
+        <p className="text-sm text-foreground truncate">
           {member.firstName} {member.lastName}
         </p>
-        <p className="text-xs text-white/40 truncate">{member.email}</p>
+        <p className="text-xs text-muted-foreground truncate">{member.email}</p>
       </div>
     </div>
   );
@@ -108,16 +114,22 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
         description={org?.name ?? "—"}
         backTo="/cpadmin/client-projects"
         actions={
-          <div className="flex items-center gap-2">
-            <Badge variant={STATUS_VARIANT[project.status]}>
-              {STATUS_LABEL[project.status]}
-            </Badge>
-            <Link to={`/cpadmin/client-projects/${project._id}/edit`}>
-              <Button variant="outline" size="sm">
+          <div className="flex flex-wrap items-center gap-2">
+            {project.onboarding && (
+              <Button asChild size="sm">
+                <Link to={`/cpadmin/client-projects/${project._id}/onboarding`}>Onboarding</Link>
+              </Button>
+            )}
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/cpadmin/client-projects/${project._id}/tasks`}>Tasks</Link>
+            </Button>
+            <Badge variant={STATUS_VARIANT[project.status]}>{STATUS_LABEL[project.status]}</Badge>
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/cpadmin/client-projects/${project._id}/edit`}>
                 <Pencil className="size-3.5" />
                 Edit
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         }
       />
@@ -130,12 +142,12 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
               <CardDescription>What the client sees on the project overview.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-white/70 whitespace-pre-wrap">
+              <p className="text-sm text-ink-secondary whitespace-pre-wrap">
                 {project.description || "No description yet."}
               </p>
-              <div className="flex items-center gap-3 pt-2 border-t border-white/10">
+              <div className="flex items-center gap-3 pt-2 border-t border-border">
                 <Progress value={project.progress} className="flex-1 max-w-48" />
-                <span className="text-xs text-white/50">{project.progress}% complete</span>
+                <span className="text-xs text-muted-foreground">{project.progress}% complete</span>
               </div>
             </CardContent>
           </Card>
@@ -147,17 +159,17 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
             </CardHeader>
             <CardContent className="space-y-1">
               {milestones.length === 0 && (
-                <p className="text-sm text-white/40">No milestones defined.</p>
+                <p className="text-sm text-muted-foreground">No milestones defined.</p>
               )}
               {milestones.map((m) => (
                 <div
                   key={m._id}
-                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-white/3 transition-colors"
+                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-muted transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-white/90 truncate">{m.title}</p>
+                    <p className="text-sm text-foreground truncate">{m.title}</p>
                     {m.dueDate && (
-                      <p className="text-xs text-white/40">
+                      <p className="text-xs text-muted-foreground">
                         Due <LocalTime value={m.dueDate} />
                       </p>
                     )}
@@ -179,22 +191,25 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
             </CardHeader>
             <CardContent className="space-y-1">
               {features.length === 0 && (
-                <p className="text-sm text-white/40">No features added yet.</p>
+                <p className="text-sm text-muted-foreground">No features added yet.</p>
               )}
               {features.map((feature) => (
                 <div
                   key={feature._id}
-                  className="flex items-start justify-between gap-3 rounded-lg px-3 py-2 hover:bg-white/3 transition-colors"
+                  className="flex items-start justify-between gap-3 rounded-lg px-3 py-2 hover:bg-muted transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm text-white/90">{feature.title}</p>
+                    <p className="text-sm text-foreground">{feature.title}</p>
                     {feature.description && (
-                      <p className="text-xs text-white/40 mt-0.5 line-clamp-2">
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                         {feature.description}
                       </p>
                     )}
                   </div>
-                  <Badge variant={feature.status === "done" ? "default" : "secondary"} className="shrink-0">
+                  <Badge
+                    variant={feature.status === "done" ? "default" : "secondary"}
+                    className="shrink-0"
+                  >
                     {FEATURE_STATUS_LABEL[feature.status]}
                   </Badge>
                 </div>
@@ -210,19 +225,25 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-1">
-                <p className="text-xs text-white/40">Organization</p>
-                <p className="text-sm text-white/90">{org?.name ?? "—"}</p>
+                <p className="text-xs text-muted-foreground">Organization</p>
+                <p className="text-sm text-foreground">{org?.name ?? "—"}</p>
                 {org?.billingEmail && (
-                  <p className="text-xs text-white/40">{org.billingEmail}</p>
+                  <p className="text-xs text-muted-foreground">{org.billingEmail}</p>
                 )}
               </div>
-              <div className="space-y-1.5 pt-3 border-t border-white/10">
-                <p className="text-xs text-white/40">Project manager</p>
-                {pm ? <PersonRow member={pm} /> : <p className="text-sm text-white/40">—</p>}
+              <div className="space-y-1.5 pt-3 border-t border-border">
+                <p className="text-xs text-muted-foreground">Project manager</p>
+                {pm ? (
+                  <PersonRow member={pm} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">—</p>
+                )}
               </div>
-              <div className="space-y-2 pt-3 border-t border-white/10">
-                <p className="text-xs text-white/40">Team members ({team.length})</p>
-                {team.length === 0 && <p className="text-sm text-white/40">No one assigned yet.</p>}
+              <div className="space-y-2 pt-3 border-t border-border">
+                <p className="text-xs text-muted-foreground">Team members ({team.length})</p>
+                {team.length === 0 && (
+                  <p className="text-sm text-muted-foreground">No one assigned yet.</p>
+                )}
                 {team.map((member) => (
                   <PersonRow key={member._id} member={member} />
                 ))}
@@ -237,15 +258,15 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Budget</dt>
-                  <dd className="text-white">
+                  <dt className="text-muted-foreground">Budget</dt>
+                  <dd className="text-foreground">
                     {money(project.budget?.amount ?? 0, project.budget?.currency ?? "USD")}
                   </dd>
                 </div>
                 {(project.budget?.spent ?? 0) > 0 && (
                   <div className="flex justify-between">
-                    <dt className="text-white/50">Spent</dt>
-                    <dd className="text-white">
+                    <dt className="text-muted-foreground">Spent</dt>
+                    <dd className="text-foreground">
                       {money(project.budget.spent, project.budget.currency)}
                     </dd>
                   </div>
@@ -261,24 +282,36 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Start</dt>
-                  <dd className="text-white/90">
-                    {project.timeline?.startDate ? <LocalTime value={project.timeline.startDate} /> : "—"}
+                  <dt className="text-muted-foreground">Start</dt>
+                  <dd className="text-foreground">
+                    {project.timeline?.startDate ? (
+                      <LocalTime value={project.timeline.startDate} />
+                    ) : (
+                      "—"
+                    )}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">End</dt>
-                  <dd className="text-white/90">
-                    {project.timeline?.endDate ? <LocalTime value={project.timeline.endDate} /> : "—"}
+                  <dt className="text-muted-foreground">End</dt>
+                  <dd className="text-foreground">
+                    {project.timeline?.endDate ? (
+                      <LocalTime value={project.timeline.endDate} />
+                    ) : (
+                      "—"
+                    )}
                   </dd>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-white/10">
-                  <dt className="text-white/50">Created</dt>
-                  <dd className="text-white/90"><LocalTime value={project.createdAt} /></dd>
+                <div className="flex justify-between pt-2 border-t border-border">
+                  <dt className="text-muted-foreground">Created</dt>
+                  <dd className="text-foreground">
+                    <LocalTime value={project.createdAt} />
+                  </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Updated</dt>
-                  <dd className="text-white/90"><LocalTime value={project.updatedAt} /></dd>
+                  <dt className="text-muted-foreground">Updated</dt>
+                  <dd className="text-foreground">
+                    <LocalTime value={project.updatedAt} />
+                  </dd>
                 </div>
               </dl>
             </CardContent>
@@ -289,7 +322,7 @@ export default function ClientProjectDetail({ loaderData }: Route.ComponentProps
       <p className="mt-6">
         <Link
           to="/cpadmin/client-projects"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to client projects
         </Link>

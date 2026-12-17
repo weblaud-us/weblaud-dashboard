@@ -15,7 +15,7 @@ export function SubNav({ label, items }: { label: string; items: SubNavItem[] })
   return (
     <nav
       aria-label={label}
-      className="mb-6 inline-flex max-w-full gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1"
+      className="mb-6 inline-flex flex-wrap max-w-full gap-1 rounded-xl border border-border bg-card shadow-surface p-1"
     >
       {items.map((item) => (
         <NavLink
@@ -24,14 +24,14 @@ export function SubNav({ label, items }: { label: string; items: SubNavItem[] })
           end={item.end}
           className={({ isActive }) =>
             cn(
-              "flex min-w-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
-              isActive ? "bg-white/10 text-white" : "text-white/50 hover:text-white/80",
+              "flex min-w-0 items-center gap-1.5 rounded-md px-3 min-h-11 sm:min-h-9 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
+              isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-ink-secondary",
             )
           }
         >
           <span className="truncate">{item.label}</span>
           {!!item.count && (
-            <span className="rounded-full bg-[#0A84FF]/20 px-1.5 text-[10px] font-semibold leading-4 text-[#0A84FF]">
+            <span className="rounded-full bg-primary/20 px-1.5 text-xs font-semibold leading-4 text-primary">
               <span aria-hidden="true">{item.count}</span>
               <span className="sr-only"> ({item.count} waiting)</span>
             </span>

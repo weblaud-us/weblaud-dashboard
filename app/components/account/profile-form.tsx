@@ -89,7 +89,7 @@ export function ProfileForm({
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input id="email" value={user.email} disabled />
-            <p className="text-xs text-white/30">Contact an admin to change your email.</p>
+            <p className="text-xs text-muted-foreground">Contact an admin to change your email.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

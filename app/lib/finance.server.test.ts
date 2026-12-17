@@ -12,7 +12,8 @@ vi.mock("./api.server", async (importOriginal) => ({
 const { callAdminApi, requireAdminUser } = await import("./session.server");
 const { callPortalApi, requirePortalUser } = await import("./portal.server");
 const { ApiError, apiFetch } = await import("./api.server");
-const { readFinance, requireFinanceUser, writeFinance, createEntry } = await import("./finance.server");
+const { readFinance, requireFinanceUser, writeFinance, writeArea, createEntry } =
+  await import("./finance.server");
 
 type Call = (request: Request, fn: (token: string) => Promise<unknown>) => Promise<unknown>;
 const adminCall = vi.mocked(callAdminApi as unknown as Call);
@@ -31,15 +32,62 @@ beforeEach(() => {
   portalCall.mockImplementation(passThrough);
 });
 
+describe.each(["portal", "cpadmin"])("work writes through %s", (area) => {
+  it.each(["POST", "PUT", "PATCH", "DELETE"] as const)(
+    "preserves a %s request through one refresh",
+    async (method) => {
+      const session = area === "portal" ? portalCall : adminCall;
+      const cookie = area === "portal" ? "__weblaud_portal_session" : "__weblaud_admin_session";
+      const url = "/" + area + "/timesheet";
+      const renewed = cookie + "=new; Path=/; HttpOnly";
+      session.mockImplementationOnce(async () => {
+        throw redirect(url, { headers: { "Set-Cookie": renewed } });
+      });
+      const body = method === "DELETE" ? undefined : { requestId: "same-intent", revision: 3 };
+      fetchApi.mockResolvedValue({ revision: 4 });
+      const path = "/timesheets/me/days/2026-12-16" + (method === "DELETE" ? "?revision=3" : "");
+      const response = await writeArea(page(url, cookie + "=old; theme=dark"), method, path, body);
+      expect(session).toHaveBeenCalledTimes(2);
+      expect(session.mock.calls[1][0].headers.get("Cookie")).toBe("theme=dark; " + cookie + "=new");
+      expect(fetchApi).toHaveBeenCalledExactlyOnceWith(path, {
+        accessToken: "token",
+        method,
+        body,
+      });
+      expect(response.headers).toEqual({ "Set-Cookie": renewed });
+    },
+  );
+  it("does not repeat an unconfirmed payment", async () => {
+    fetchApi.mockRejectedValue(new Error("socket closed"));
+    const response = await writeArea(page("/" + area + "/payroll"), "POST", "/payroll/test", {
+      requestId: "same-intent",
+    });
+    expect(fetchApi).toHaveBeenCalledTimes(1);
+    expect(response.result).toMatchObject({
+      ok: false,
+      error: expect.stringContaining("Check the current record"),
+    });
+  });
+});
+
 describe("writeFinance", () => {
   it("saves through the admin sign-in under /cpadmin", async () => {
     fetchApi.mockResolvedValue({ _id: "e1" });
-    const { result, headers } = await writeFinance(page("/cpadmin/finance/transactions"), "POST", "/entries", { a: 1 });
+    const { result, headers } = await writeFinance(
+      page("/cpadmin/finance/transactions"),
+      "POST",
+      "/entries",
+      { a: 1 },
+    );
     expect(result).toEqual({ ok: true, saved: { _id: "e1" } });
     expect(headers).toEqual({});
     expect(adminCall).toHaveBeenCalledTimes(1);
     expect(portalCall).not.toHaveBeenCalled();
-    expect(fetchApi).toHaveBeenCalledWith("/finance/entries", { method: "POST", accessToken: "token", body: { a: 1 } });
+    expect(fetchApi).toHaveBeenCalledWith("/finance/entries", {
+      method: "POST",
+      accessToken: "token",
+      body: { a: 1 },
+    });
   });
 
   it("saves through the portal sign-in under /portal", async () => {
@@ -52,11 +100,18 @@ describe("writeFinance", () => {
   it("saves again with the renewed cookie instead of losing the form", async () => {
     const renewed = "__weblaud_admin_session=new; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax";
     adminCall.mockImplementationOnce(async () => {
-      throw redirect("http://localhost/cpadmin/finance/transactions", { headers: { "Set-Cookie": renewed } });
+      throw redirect("http://localhost/cpadmin/finance/transactions", {
+        headers: { "Set-Cookie": renewed },
+      });
     });
     fetchApi.mockResolvedValue({ _id: "e2" });
 
-    const { result, headers } = await writeFinance(page("/cpadmin/finance/transactions"), "POST", "/entries", {});
+    const { result, headers } = await writeFinance(
+      page("/cpadmin/finance/transactions"),
+      "POST",
+      "/entries",
+      {},
+    );
 
     expect(result).toEqual({ ok: true, saved: { _id: "e2" } });
     expect(headers).toEqual({ "Set-Cookie": renewed });
@@ -69,7 +124,9 @@ describe("writeFinance", () => {
 
   it("lets the login redirect through when the sign-in can't be renewed", async () => {
     adminCall.mockImplementation(async () => {
-      throw redirect("/cpadmin/login", { headers: { "Set-Cookie": "__weblaud_admin_session=; Max-Age=0" } });
+      throw redirect("/cpadmin/login", {
+        headers: { "Set-Cookie": "__weblaud_admin_session=; Max-Age=0" },
+      });
     });
     const write = writeFinance(page("/cpadmin/finance"), "POST", "/entries", {});
     await expect(write).rejects.toBeInstanceOf(Response);
@@ -88,13 +145,19 @@ describe("writeFinance", () => {
   });
 
   it("passes on a refusal or a conflict as it was worded", async () => {
-    fetchApi.mockRejectedValueOnce(new ApiError(403, "You can look at Finance but not change anything."));
+    fetchApi.mockRejectedValueOnce(
+      new ApiError(403, "You can look at Finance but not change anything."),
+    );
     expect((await writeFinance(page("/portal/finance"), "POST", "/entries", {})).result).toEqual({
       ok: false,
       error: "You can look at Finance but not change anything.",
     });
-    fetchApi.mockRejectedValueOnce(new ApiError(409, "Someone else changed this entry after you opened it."));
-    expect((await writeFinance(page("/portal/finance"), "POST", "/entries", {})).result).toMatchObject({
+    fetchApi.mockRejectedValueOnce(
+      new ApiError(409, "Someone else changed this entry after you opened it."),
+    );
+    expect(
+      (await writeFinance(page("/portal/finance"), "POST", "/entries", {})).result,
+    ).toMatchObject({
       error: "Someone else changed this entry after you opened it.",
     });
   });
@@ -103,7 +166,10 @@ describe("writeFinance", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     fetchApi.mockRejectedValue(new TypeError("fetch failed: secret internals"));
     const { result } = await writeFinance(page("/cpadmin/finance"), "POST", "/entries", {});
-    expect(result).toEqual({ ok: false, error: "Something went wrong. Nothing was saved, so try again." });
+    expect(result).toEqual({
+      ok: false,
+      error: "Could not confirm the result. Check the current record before retrying.",
+    });
     quiet.mockRestore();
   });
 });
@@ -136,11 +202,14 @@ describe("readFinance", () => {
 });
 
 describe("requireFinanceUser", () => {
-  const user = (role: string, financeAccess?: string) => ({ _id: "u", role, financeAccess }) as never;
+  const user = (role: string, financeAccess?: string) =>
+    ({ _id: "u", role, financeAccess }) as never;
 
-  it("reads the access of staff", async () => {
+  it("ignores legacy grants and allows eligible partners", async () => {
     vi.mocked(requirePortalUser).mockResolvedValue(user("manager", "view"));
-    expect((await requireFinanceUser(page("/portal/finance"))).access).toBe("view");
+    expect((await requireFinanceUser(page("/portal/finance"))).access).toBe("none");
+    vi.mocked(requirePortalUser).mockResolvedValue({ role: "employee", isPartner: true } as never);
+    expect((await requireFinanceUser(page("/portal/finance"))).access).toBe("edit");
     vi.mocked(requireAdminUser).mockResolvedValue(user("admin"));
     expect((await requireFinanceUser(page("/cpadmin/finance"))).access).toBe("none");
   });

@@ -14,10 +14,10 @@ export function StatCard({ label, value, icon: Icon, to, accent }: StatCardProps
   const content = (linked: boolean) => (
     <div
       className={cn(
-        "flex items-center gap-4 rounded-xl border border-white/10 bg-card-bg p-4 transition-colors",
+        "flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-border bg-card shadow-surface p-4 transition-colors",
         linked
-          ? "group-hover:border-white/20 group-hover:bg-secondary"
-          : "hover:border-white/20 hover:bg-secondary",
+          ? "group-hover:border-primary/40 group-hover:bg-secondary"
+          : "hover:border-primary/40 hover:bg-secondary",
       )}
     >
       <div
@@ -25,14 +25,14 @@ export function StatCard({ label, value, icon: Icon, to, accent }: StatCardProps
           "flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors",
           accent
             ? "bg-primary/15 text-primary"
-            : cn("bg-white/5 text-white/60", linked && "group-hover:text-primary"),
+            : cn("bg-muted text-ink-secondary", linked && "group-hover:text-primary"),
         )}
       >
         <Icon className="size-5" />
       </div>
       <div className="min-w-0">
-        <p className="text-2xl font-semibold text-white leading-none tabular-nums">{value}</p>
-        <p className="text-xs text-white/50 mt-1.5 truncate">{label}</p>
+        <p className="text-2xl font-semibold text-foreground leading-none tabular-nums">{value}</p>
+        <p className="text-xs text-muted-foreground mt-1.5">{label}</p>
       </div>
     </div>
   );

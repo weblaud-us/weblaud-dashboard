@@ -69,8 +69,8 @@ export default function AdminTeamMemberDetail({ loaderData }: Route.ComponentPro
                 <AvatarFallback>{initials(member.name)}</AvatarFallback>
               </Avatar>
               <div className="text-sm">
-                <p className="text-white/90 font-medium">{member.name}</p>
-                <p className="text-white/40 text-xs">{member.title}</p>
+                <p className="text-foreground font-medium">{member.name}</p>
+                <p className="text-muted-foreground text-xs">{member.title}</p>
               </div>
             </CardContent>
           </Card>
@@ -81,18 +81,18 @@ export default function AdminTeamMemberDetail({ loaderData }: Route.ComponentPro
             </CardHeader>
             <CardContent>
               {socials.length === 0 ? (
-                <p className="text-sm text-white/40">No social links set.</p>
+                <p className="text-sm text-muted-foreground">No social links set.</p>
               ) : (
                 <dl className="space-y-2 text-sm">
                   {socials.map(([network, url]) => (
                     <div key={network} className="flex justify-between gap-4">
-                      <dt className="text-white/50 capitalize">{network}</dt>
-                      <dd className="text-white/90 truncate">
+                      <dt className="text-muted-foreground capitalize">{network}</dt>
+                      <dd className="text-foreground truncate">
                         <a
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-[#0A84FF] hover:underline"
+                          className="text-primary hover:underline"
                         >
                           {url}
                         </a>
@@ -113,12 +113,12 @@ export default function AdminTeamMemberDetail({ loaderData }: Route.ComponentPro
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Order</dt>
-                  <dd className="text-white/90">{member.order}</dd>
+                  <dt className="text-muted-foreground">Order</dt>
+                  <dd className="text-foreground">{member.order}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Created</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Created</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={member.createdAt} />
                   </dd>
                 </div>
@@ -131,7 +131,7 @@ export default function AdminTeamMemberDetail({ loaderData }: Route.ComponentPro
       <p className="mt-6">
         <Link
           to="/cpadmin/team"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to team
         </Link>

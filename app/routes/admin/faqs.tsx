@@ -133,7 +133,7 @@ export default function AdminFaqs({ loaderData }: Route.ComponentProps) {
         <ListSearch value={query} onChange={setQuery} placeholder="Search this page..." className="mb-4" />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {result.items.length === 0 ? (
           <EmptyState
             icon={HelpCircle}
@@ -149,46 +149,46 @@ export default function AdminFaqs({ loaderData }: Route.ComponentProps) {
         ) : (
         <Table>
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="text-white/60">Question</TableHead>
-              <TableHead className="text-white/60">Order</TableHead>
-              <TableHead className="text-white/60">Status</TableHead>
-              <TableHead className="text-white/60 text-right">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-ink-secondary">Question</TableHead>
+              <TableHead className="text-ink-secondary">Order</TableHead>
+              <TableHead className="text-ink-secondary">Status</TableHead>
+              <TableHead className="text-ink-secondary text-right">
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
-              <TableRow className="border-white/10">
-                <TableCell colSpan={4} className="text-white/40 py-8 text-center">
+              <TableRow className="border-border">
+                <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
                   No FAQ items match "{query}".
                 </TableCell>
               </TableRow>
             )}
             {filtered.map((faq) => (
-              <TableRow key={faq._id} className="border-white/10">
-                <TableCell className="max-w-md truncate">
+              <TableRow key={faq._id} className="border-border">
+                <TableCell mobileLabel="Question" className="max-w-md truncate">
                   <Link
                     to={`/cpadmin/faqs/${faq._id}`}
-                    className="text-white font-medium hover:text-primary-bright transition-colors"
+                    className="text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {faq.question}
                   </Link>
                 </TableCell>
-                <TableCell className="text-white/50">{faq.order}</TableCell>
-                <TableCell>
+                <TableCell mobileLabel="Order" detail className="text-muted-foreground">{faq.order}</TableCell>
+                <TableCell mobileLabel="Status">
                   <Badge variant={faq.isActive ? "default" : "secondary"}>
                     {faq.isActive ? "Active" : "Hidden"}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Link to={`/cpadmin/faqs/${faq._id}`}>
-                    <Button variant="ghost" size="sm">
+                <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to={`/cpadmin/faqs/${faq._id}`}>
                       <Eye className="size-3.5" />
                       View
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"
@@ -288,7 +288,7 @@ export default function AdminFaqs({ loaderData }: Route.ComponentProps) {
               />
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-white/70">
+            <label className="flex items-center gap-2 text-sm text-ink-secondary">
               <Checkbox
                 name="isActive"
                 defaultChecked={editingItem?.isActive ?? true}
@@ -297,7 +297,7 @@ export default function AdminFaqs({ loaderData }: Route.ComponentProps) {
             </label>
 
             {fetcher.data && "error" in fetcher.data && fetcher.data.error && (
-              <p className="text-red-400 text-sm">{fetcher.data.error}</p>
+              <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>
             )}
 
             <DialogFooter>

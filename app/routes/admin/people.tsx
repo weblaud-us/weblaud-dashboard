@@ -131,21 +131,6 @@ export async function action({ request }: Route.ActionArgs) {
       await callAdminApi(request, (accessToken) =>
         apiFetch(`/users/${id}`, { method: "PATCH", accessToken, body }),
       );
-      // Finance access has its own endpoint, which records every change in
-      // the finance history. A client can never have it, so moving someone to
-      // a client role takes it away.
-      const financeAccess = String(formData.get("financeAccess") ?? "");
-      const wasAccess = String(formData.get("currentFinanceAccess") ?? "none");
-      const nextAccess = role === "manager" || role === "admin" ? financeAccess || wasAccess : "none";
-      if (nextAccess !== wasAccess) {
-        await callAdminApi(request, (accessToken) =>
-          apiFetch(`/finance/access/${id}`, {
-            method: "PATCH",
-            accessToken,
-            body: { access: nextAccess },
-          }),
-        );
-      }
       return { ok: true };
     }
 
@@ -175,6 +160,7 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 const ROLE_LABEL: Record<PlatformRole, string> = {
+  employee: "Employee",
   admin: "Admin",
   manager: "Staff (PM / team)",
   editor: "Editor",
@@ -235,10 +221,15 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
       />
 
       {people.length > 0 && (
-        <ListSearch value={query} onChange={setQuery} placeholder="Search this page..." className="mb-4" />
+        <ListSearch
+          value={query}
+          onChange={setQuery}
+          placeholder="Search this page..."
+          className="mb-4"
+        />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {people.length === 0 ? (
           <EmptyState
             icon={Users2}
@@ -254,62 +245,58 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Name</TableHead>
-                <TableHead className="text-white/60">Email</TableHead>
-                <TableHead className="text-white/60">Role</TableHead>
-                <TableHead className="text-white/60">Organization</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Name</TableHead>
+                <TableHead className="text-ink-secondary">Email</TableHead>
+                <TableHead className="text-ink-secondary">Role</TableHead>
+                <TableHead className="text-ink-secondary">Organization</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
-                  <TableCell colSpan={6} className="text-white/40 py-8 text-center">
+                <TableRow className="border-border">
+                  <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
                     No one matches "{query}".
                   </TableCell>
                 </TableRow>
               )}
               {filtered.map((person) => (
-                <TableRow key={person._id} className="border-white/10">
-                  <TableCell>
+                <TableRow key={person._id} className="border-border">
+                  <TableCell mobileLabel="Name">
                     <Link
                       to={`/cpadmin/people/${person._id}`}
-                      className="text-white font-medium hover:text-primary-bright transition-colors"
+                      className="text-foreground font-medium hover:text-primary-bright transition-colors"
                     >
                       {person.firstName} {person.lastName}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-white/50">{person.email}</TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Email" detail className="text-muted-foreground">{person.email}</TableCell>
+                  <TableCell mobileLabel="Role" className="text-muted-foreground">
                     {ROLE_LABEL[person.role]}
                     {person.role === "user" && person.orgRole && (
-                      <span className="text-white/30"> · {ORG_ROLE_LABEL[person.orgRole]}</span>
+                      <span className="text-muted-foreground"> · {ORG_ROLE_LABEL[person.orgRole]}</span>
                     )}
-                    {person.role !== "user" && person.financeAccess && person.financeAccess !== "none" && (
-                      <Badge variant="outline" className="ml-2 text-white/60">
-                        Finance: {person.financeAccess === "edit" ? "edit" : "view"}
-                      </Badge>
-                    )}
+                    {person.isPartner && <Badge className="ml-2">Partner</Badge>}
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Organization" detail className="text-muted-foreground">
                     {orgName(person, organizations) ?? "—"}
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Status">
                     <Badge variant={person.isActive ? "default" : "secondary"}>
-                      {person.isActive ? "Active" : "Invited"}
+                      {person.isActive ? "Active" : person.hasActivated ? "Inactive" : "Invited"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell mobileLabel="Actions" className="text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <Link to={`/cpadmin/people/${person._id}`}>
-                        <Button variant="ghost" size="sm">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link to={`/cpadmin/people/${person._id}`}>
                           <Eye className="size-3.5" />
                           View
-                        </Button>
-                      </Link>
-                      {!person.isActive && (
+                        </Link>
+                      </Button>
+                      {!person.isActive && !person.hasActivated && (
                         <Button
                           variant="outline"
                           size="sm"
@@ -325,7 +312,12 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                           Resend invite
                         </Button>
                       )}
-                      <Button variant="ghost" size="sm" onClick={() => openEdit(person)} disabled={isSaving}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(person)}
+                        disabled={isSaving}
+                      >
                         <Pencil className="size-3.5" />
                         Edit
                       </Button>
@@ -345,34 +337,38 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                           Deactivate
                         </Button>
                       ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={isSaving}
-                          onClick={() =>
-                            fetcher.submit(
-                              { intent: "set-active", id: person._id, isActive: "true" },
-                              { method: "post" },
-                            )
-                          }
-                        >
-                          <RotateCcw className="size-3.5" />
-                          Reactivate
-                        </Button>
+                        person.hasActivated && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={isSaving}
+                            onClick={() =>
+                              fetcher.submit(
+                                { intent: "set-active", id: person._id, isActive: "true" },
+                                { method: "post" },
+                              )
+                            }
+                          >
+                            <RotateCcw className="size-3.5" />
+                            Reactivate
+                          </Button>
+                        )
                       )}
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button variant="ghost" size="sm" disabled={isSaving}>
-                            <Trash2 className="size-3.5 text-red-400" />
+                            <Trash2 className="size-3.5 text-danger-ink" />
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Remove {person.firstName} {person.lastName}?</AlertDialogTitle>
+                            <AlertDialogTitle>
+                              Remove {person.firstName} {person.lastName}?
+                            </AlertDialogTitle>
                             <AlertDialogDescription>
-                              This permanently deletes their account. Consider Deactivate instead if you
-                              might need their history later — deactivating blocks login without deleting
-                              the record.
+                              This permanently deletes their account. Consider Deactivate instead if
+                              you might need their history later — deactivating blocks login without
+                              deleting the record.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
                           <AlertDialogFooter>
@@ -435,6 +431,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 onChange={(e) => setInviteRole(e.target.value as PlatformRole)}
               >
                 <option value="user">Client</option>
+                <option value="employee">Employee</option>
                 <option value="manager">Staff (PM / team)</option>
                 <option value="admin">Admin</option>
               </Select>
@@ -455,7 +452,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                     ))}
                   </Select>
                   {organizations.length === 0 && (
-                    <p className="text-xs text-white/40">
+                    <p className="text-xs text-muted-foreground">
                       Create an organization first, on the Organizations page.
                     </p>
                   )}
@@ -471,7 +468,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
             )}
 
             {fetcher.data && "error" in fetcher.data && fetcher.data.error && (
-              <p className="text-red-400 text-sm">{fetcher.data.error}</p>
+              <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>
             )}
 
             <DialogFooter>
@@ -505,6 +502,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                   onChange={(e) => setEditRole(e.target.value as PlatformRole)}
                 >
                   <option value="user">Client</option>
+                  <option value="employee">Employee</option>
                   <option value="manager">Staff (PM / team)</option>
                   <option value="admin">Admin</option>
                   <option value="editor">Editor (marketing CMS only)</option>
@@ -533,7 +531,11 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="edit-orgRole">Access level</Label>
-                    <Select id="edit-orgRole" name="orgRole" defaultValue={editing.orgRole ?? "client_viewer"}>
+                    <Select
+                      id="edit-orgRole"
+                      name="orgRole"
+                      defaultValue={editing.orgRole ?? "client_viewer"}
+                    >
                       <option value="client_admin">Client admin — can pay, sign, approve</option>
                       <option value="client_viewer">Client viewer — read-only</option>
                     </Select>
@@ -541,23 +543,10 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                 </>
               )}
 
-              <input type="hidden" name="currentFinanceAccess" value={editing.financeAccess ?? "none"} />
-              {(editRole === "manager" || editRole === "admin") && (
-                <div className="space-y-2">
-                  <Label htmlFor="edit-financeAccess">Finance access</Label>
-                  <Select
-                    id="edit-financeAccess"
-                    name="financeAccess"
-                    defaultValue={editing.financeAccess ?? "none"}
-                  >
-                    <option value="none">None</option>
-                    <option value="view">Can view: reports, entries and history</option>
-                    <option value="edit">Can edit: add, change and delete entries</option>
-                  </Select>
-                  <p className="text-xs text-white/40">
-                    The company's books. Admins need it too; every change is kept in Finance → History.
-                  </p>
-                </div>
+              {["admin", "manager", "employee"].includes(editRole) && (
+                <Link to={"/cpadmin/people/" + editing._id} className="text-primary">
+                  Employment, pay and partner access →
+                </Link>
               )}
 
               {(editRole === "manager" || editRole === "admin") && (
@@ -572,7 +561,7 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                       step="0.01"
                       placeholder="Leave blank to keep unchanged"
                     />
-                    <p className="text-xs text-white/40">Internal — never shown to a client.</p>
+                    <p className="text-xs text-muted-foreground">Internal — never shown to a client.</p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="edit-billRate">Bill rate</Label>
@@ -584,13 +573,15 @@ export default function AdminPeople({ loaderData }: Route.ComponentProps) {
                       step="0.01"
                       placeholder="Leave blank to keep unchanged"
                     />
-                    <p className="text-xs text-white/40">Used when generating invoices from logged time.</p>
+                    <p className="text-xs text-muted-foreground">
+                      Used when generating invoices from logged time.
+                    </p>
                   </div>
                 </div>
               )}
 
               {fetcher.data && "error" in fetcher.data && fetcher.data.error && (
-                <p className="text-red-400 text-sm">{fetcher.data.error}</p>
+                <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>
               )}
 
               <DialogFooter>

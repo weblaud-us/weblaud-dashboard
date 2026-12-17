@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router";
 import { useState } from "react";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/new";
@@ -52,9 +53,11 @@ export async function action({ request }: Route.ActionArgs) {
   }
 
   try {
-    await callAdminApi(request, (accessToken) =>
-      apiFetch("/invoices", { method: "POST", accessToken, body }),
+    const created = await callAdminApi(request, (accessToken) =>
+      apiFetch<{ _id: string }>("/invoices", { method: "POST", accessToken, body }),
     );
+    if (formData.get("fromOnboarding") === "yes")
+      throw redirect(`/cpadmin/invoices/${created._id}?from=onboarding`);
   } catch (err) {
     if (err instanceof Response) throw err;
     if (err instanceof ApiError) return { error: err.message };
@@ -66,13 +69,15 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function NewInvoice({ loaderData }: Route.ComponentProps) {
   const { organizations, projects, defaultTerms, setup } = loaderData;
+  const [params] = useSearchParams();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
   const [isRecurring, setIsRecurring] = useState(false);
-  const [organizationId, setOrganizationId] = useState("");
-  const availableProjects = projects.filter(({ organization }) =>
-    (typeof organization === "string" ? organization : organization?._id) === organizationId,
+  const [organizationId, setOrganizationId] = useState(params.get("organization") ?? "");
+  const availableProjects = projects.filter(
+    ({ organization }) =>
+      (typeof organization === "string" ? organization : organization?._id) === organizationId,
   );
 
   const today = new Date().toISOString().slice(0, 10);
@@ -83,11 +88,19 @@ export default function NewInvoice({ loaderData }: Route.ComponentProps) {
       <AdminPageHeader
         title="New Invoice"
         description="Bill a client for work on a project."
-        backTo="/cpadmin/invoices"
+        backTo={
+          params.get("from") === "onboarding" && params.get("project")
+            ? `/cpadmin/client-projects/${params.get("project")}/onboarding`
+            : "/cpadmin/invoices"
+        }
       />
 
       <Form method="post" className="space-y-6">
+        {params.get("from") === "onboarding" && (
+          <input type="hidden" name="fromOnboarding" value="yes" />
+        )}
         <InvoiceFields
+          initialType={params.get("type") === "deposit" ? "deposit" : undefined}
           defaults={{ issueDate: today, dueDate: in15, terms: defaultTerms }}
           paymentSetup={setup}
           detailsLead={
@@ -95,8 +108,13 @@ export default function NewInvoice({ loaderData }: Route.ComponentProps) {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="organization">Organization</Label>
-                  <Select id="organization" name="organization" required value={organizationId}
-                    onChange={(event) => setOrganizationId(event.target.value)}>
+                  <Select
+                    id="organization"
+                    name="organization"
+                    required
+                    value={organizationId}
+                    onChange={(event) => setOrganizationId(event.target.value)}
+                  >
                     <option value="" disabled>
                       Select...
                     </option>
@@ -109,9 +127,18 @@ export default function NewInvoice({ loaderData }: Route.ComponentProps) {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="project">Project</Label>
-                  <Select key={organizationId} id="project" name="project" required defaultValue="" disabled={!availableProjects.length}>
+                  <Select
+                    key={organizationId}
+                    id="project"
+                    name="project"
+                    required
+                    defaultValue={params.get("project") ?? ""}
+                    disabled={!availableProjects.length}
+                  >
                     <option value="" disabled>
-                      {organizationId && !availableProjects.length ? "No projects for this organization" : "Select..."}
+                      {organizationId && !availableProjects.length
+                        ? "No projects for this organization"
+                        : "Select..."}
                     </option>
                     {availableProjects.map((p) => (
                       <option key={p._id} value={p._id}>
@@ -130,15 +157,16 @@ export default function NewInvoice({ loaderData }: Route.ComponentProps) {
                   pattern="[A-Za-z0-9][A-Za-z0-9\-]{1,29}"
                   title="Letters, digits and hyphens only"
                 />
-                <p className="text-xs text-white/40">
-                  Leave empty for the client's next number. If you invoiced this client before outside the dashboard,
-                  type the next one once, such as WL-SN-003, and the sequence continues from there.
+                <p className="text-xs text-muted-foreground">
+                  Leave empty for the client's next number. If you invoiced this client before
+                  outside the dashboard, type the next one once, such as WL-SN-003, and the sequence
+                  continues from there.
                 </p>
               </div>
             </>
           }
         >
-          <label className="flex items-center gap-2 text-sm text-white/70">
+          <label className="flex items-center gap-2 text-sm text-ink-secondary">
             <Checkbox
               name="recurring"
               checked={isRecurring}
@@ -156,18 +184,24 @@ export default function NewInvoice({ loaderData }: Route.ComponentProps) {
                 min={1}
                 defaultValue={30}
               />
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-muted-foreground">
                 A new invoice is generated and sent automatically on this cadence.
               </p>
             </div>
           )}
         </InvoiceFields>
 
-        {actionData?.error && <p className="text-red-400 text-sm">{actionData.error}</p>}
+        {actionData?.error && (
+          <p role="alert" className="text-danger-ink text-sm">
+            {actionData.error}
+          </p>
+        )}
 
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Creating..." : "Create Invoice"}
-        </Button>
+        <div className="form-actions">
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating..." : "Create Invoice"}
+          </Button>
+        </div>
       </Form>
     </div>
   );

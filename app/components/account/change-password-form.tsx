@@ -64,7 +64,7 @@ export function ChangePasswordForm() {
           <div className="space-y-2">
             <Label htmlFor="confirmPassword">Confirm new password</Label>
             <Input id="confirmPassword" name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" />
-            {confirmError && <p className="text-red-400 text-xs">{confirmError}</p>}
+            {confirmError && <p className="text-danger-ink text-xs">{confirmError}</p>}
           </div>
 
           <Button type="submit" disabled={isSaving}>

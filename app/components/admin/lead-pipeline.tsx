@@ -56,11 +56,11 @@ type ActionResult = { ok: true; message?: string } | { error: string } | null;
 /** Pill colours per stage — open stages blue-ish, closed ones green/grey. */
 const STAGE_STYLE: Record<LeadStage, string> = {
   new: "bg-primary/15 text-primary-bright border-primary/30",
-  contacted: "bg-violet-500/15 text-violet-300 border-violet-500/30",
-  call_booked: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  proposal_sent: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  won: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  lost: "bg-white/5 text-white/40 border-white/10",
+  contacted: "bg-violet-500/15 text-violet-800 dark:text-violet-300 border-violet-500/30",
+  call_booked: "bg-amber-500/15 text-warning-ink border-amber-500/30",
+  proposal_sent: "bg-orange-500/15 text-warning-ink border-orange-500/30",
+  won: "bg-emerald-500/15 text-success-ink border-emerald-500/30",
+  lost: "bg-muted text-muted-foreground border-border",
 };
 
 export function StagePill({ stage = "new" }: { stage?: LeadStage }) {
@@ -97,8 +97,8 @@ export function StageFilter({ active }: { active: LeadStage | null }) {
           className={
             "px-2.5 py-1 rounded-md text-xs transition-colors border " +
             (active === s.value
-              ? "bg-white/10 text-white border-white/20"
-              : "text-white/50 hover:text-white border-transparent")
+              ? "bg-muted text-foreground border-border"
+              : "text-muted-foreground hover:text-foreground border-transparent")
           }
         >
           {s.label}
@@ -111,9 +111,7 @@ export function StageFilter({ active }: { active: LeadStage | null }) {
 /** Where the lead came from, compactly — blank when nothing was captured. */
 export function LeadSource({ lead }: { lead: LeadPipelineFields }) {
   const a = lead.attribution;
-  const utm = [a?.utmSource, a?.utmMedium, a?.utmCampaign]
-    .filter(Boolean)
-    .join(" / ");
+  const utm = [a?.utmSource, a?.utmMedium, a?.utmCampaign].filter(Boolean).join(" / ");
   let referrerHost: string | undefined;
   try {
     referrerHost = a?.referrer ? new URL(a.referrer).host : undefined;
@@ -122,18 +120,18 @@ export function LeadSource({ lead }: { lead: LeadPipelineFields }) {
   }
 
   if (!lead.heardAbout && !utm && !referrerHost && !a?.landingPath) {
-    return <span className="text-white/25">—</span>;
+    return <span className="text-muted-foreground">—</span>;
   }
 
   return (
     <div className="space-y-0.5 text-xs">
       {lead.heardAbout && (
-        <div className="text-white/70">{HEARD_ABOUT_LABEL[lead.heardAbout]}</div>
+        <div className="text-ink-secondary">{HEARD_ABOUT_LABEL[lead.heardAbout]}</div>
       )}
-      {utm && <div className="text-white/50">utm: {utm}</div>}
-      {referrerHost && <div className="text-white/50">via {referrerHost}</div>}
+      {utm && <div className="text-muted-foreground">utm: {utm}</div>}
+      {referrerHost && <div className="text-muted-foreground">via {referrerHost}</div>}
       {a?.landingPath && (
-        <div className="text-white/35 truncate max-w-[180px]" title={a.landingPath}>
+        <div className="text-muted-foreground truncate max-w-[180px]" title={a.landingPath}>
           landed {a.landingPath}
         </div>
       )}
@@ -151,7 +149,7 @@ export function LeadPipelineSummary({ lead }: { lead: LeadPipelineFields }) {
         <div
           className={
             "flex items-center gap-1 text-xs " +
-            (due ? "text-red-400 font-medium" : "text-white/50")
+            (due ? "text-danger-ink font-medium" : "text-muted-foreground")
           }
         >
           <CalendarClock className="size-3" />
@@ -160,11 +158,11 @@ export function LeadPipelineSummary({ lead }: { lead: LeadPipelineFields }) {
         </div>
       )}
       {lead.stage === "lost" && lead.lostReason && (
-        <div className="text-xs text-white/35">{lead.lostReason}</div>
+        <div className="text-xs text-muted-foreground">{lead.lostReason}</div>
       )}
       {lead.internalNotes && (
         <div
-          className="text-xs text-white/35 italic line-clamp-2 max-w-[200px]"
+          className="text-xs text-muted-foreground italic line-clamp-2 max-w-[200px]"
           title={lead.internalNotes}
         >
           {lead.internalNotes}
@@ -220,8 +218,8 @@ export function LeadPipelineDialog({
         <DialogHeader>
           <DialogTitle>Pipeline — {leadName}</DialogTitle>
           <DialogDescription>
-            Only visible to admins. A follow-up date puts this lead in the daily
-            follow-up email on that morning.
+            Only visible to admins. A follow-up date puts this lead in the daily follow-up email on
+            that morning.
           </DialogDescription>
         </DialogHeader>
 
@@ -282,7 +280,7 @@ export function LeadPipelineDialog({
             />
           </div>
 
-          {error && <p className="text-red-400 text-sm">{error}</p>}
+          {error && <p className="text-danger-ink text-sm">{error}</p>}
 
           <DialogFooter>
             <Button type="submit" disabled={saving}>
@@ -297,6 +295,7 @@ export function LeadPipelineDialog({
 
 export function ConvertToClientDialog({
   leadId,
+  resume,
   name,
   email,
   company,
@@ -304,6 +303,7 @@ export function ConvertToClientDialog({
   onOpenChange,
 }: {
   leadId: string;
+  resume?: { email: string; organizationName: string; organization: string } | null;
   name: string;
   email: string;
   company?: string;
@@ -313,6 +313,12 @@ export function ConvertToClientDialog({
   const fetcher = useFetcher<ActionResult>();
   useCloseOnSuccess(fetcher, () => onOpenChange(false), "Client created.");
   const { firstName, lastName } = splitName(name);
+  const orgs = useFetcher<{ organizations: { _id: string; name: string; isActive?: boolean }[] }>();
+  const [org, setOrg] = useState("");
+  useEffect(() => {
+    if (open && !resume && !orgs.data && orgs.state === "idle") orgs.load("/cpadmin/organizations");
+  }, [open]);
+  const existing = orgs.data?.organizations.find((o) => o._id === org);
   const saving = fetcher.state !== "idle";
   const error = fetcher.data && "error" in fetcher.data ? fetcher.data.error : null;
 
@@ -322,8 +328,8 @@ export function ConvertToClientDialog({
         <DialogHeader>
           <DialogTitle>Convert to client</DialogTitle>
           <DialogDescription>
-            Creates the organization, emails {email} an invite to the client
-            portal as its admin, and marks this lead won.
+            Select a client or create one. Confirming invites a new administrator by email and marks
+            this lead won. Existing administrators keep their current access.
           </DialogDescription>
         </DialogHeader>
 
@@ -332,52 +338,77 @@ export function ConvertToClientDialog({
           <input type="hidden" name="id" value={leadId} />
 
           <div className="space-y-2">
-            <Label htmlFor={`org-${leadId}`}>Organization name</Label>
-            <Input
-              id={`org-${leadId}`}
-              name="organizationName"
-              required
-              defaultValue={company || name}
-            />
+            {resume ? (
+              <>
+                <p>
+                  Resume setup for <strong>{resume.organizationName}</strong>
+                </p>
+                <input type="hidden" name="organizationName" value={resume.organizationName} />
+                <input type="hidden" name="organization" value={resume.organization} />
+              </>
+            ) : (
+              <>
+                <Label htmlFor={`existing-${leadId}`}>Organization</Label>
+                <Select
+                  id={`existing-${leadId}`}
+                  name="organization"
+                  value={org}
+                  onChange={(e) => setOrg(e.target.value)}
+                >
+                  <option value="">Create new organization</option>
+                  {orgs.data?.organizations
+                    .filter((o) => o.isActive !== false)
+                    .map((o) => (
+                      <option key={o._id} value={o._id}>
+                        {o.name}
+                      </option>
+                    ))}
+                </Select>
+                {existing ? (
+                  <input type="hidden" name="organizationName" value={existing.name} />
+                ) : (
+                  <>
+                    <Label htmlFor={`org-${leadId}`}>Organization name</Label>
+                    <Input
+                      id={`org-${leadId}`}
+                      name="organizationName"
+                      required
+                      defaultValue={company || name}
+                    />
+                  </>
+                )}
+              </>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor={`first-${leadId}`}>First name</Label>
-              <Input
-                id={`first-${leadId}`}
-                name="firstName"
-                required
-                defaultValue={firstName}
-              />
+              <Input id={`first-${leadId}`} name="firstName" required defaultValue={firstName} />
             </div>
             <div className="space-y-2">
               <Label htmlFor={`last-${leadId}`}>Last name</Label>
-              <Input
-                id={`last-${leadId}`}
-                name="lastName"
-                required
-                defaultValue={lastName}
-              />
+              <Input id={`last-${leadId}`} name="lastName" required defaultValue={lastName} />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor={`email-${leadId}`}>Email (billing + portal login)</Label>
+            <Label htmlFor={`email-${leadId}`}>Client administrator email</Label>
             <Input
               id={`email-${leadId}`}
               name="email"
               type="email"
               required
-              defaultValue={email}
+              readOnly={!!resume}
+              defaultValue={resume?.email ?? email}
             />
           </div>
 
-          {error && <p className="text-red-400 text-sm">{error}</p>}
+          {error && <p className="text-danger-ink text-sm">{error}</p>}
 
           <DialogFooter>
             <Button type="submit" disabled={saving}>
-              {saving ? "Creating..." : "Create client & send invite"}
+              {saving ? "Creating..." : "Confirm invite & continue"}
             </Button>
           </DialogFooter>
         </fetcher.Form>
@@ -390,18 +421,20 @@ export function ConvertToClientDialog({
 export function LeadPipelineActions({
   lead,
   leadId,
+  resume,
   name,
   email,
   company,
 }: {
   lead: LeadPipelineFields;
   leadId: string;
+  resume?: { email: string; organizationName: string; organization: string } | null;
   name: string;
   email: string;
   company?: string;
 }) {
   const [editing, setEditing] = useState(false);
-  const [converting, setConverting] = useState(false);
+  const [converting, setConverting] = useState(!!resume);
 
   return (
     <>
@@ -431,6 +464,7 @@ export function LeadPipelineActions({
         name={name}
         email={email}
         company={company}
+        resume={resume}
         open={converting}
         onOpenChange={setConverting}
       />
@@ -477,7 +511,7 @@ export function LeadRowMenu({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-white/60 hover:text-white"
+            className="size-8 text-ink-secondary hover:text-foreground"
             disabled={disabled}
             aria-label={`More actions for ${name}`}
           >
@@ -546,9 +580,7 @@ export function LeadRowMenu({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => onIntent("delete")}>
-              Delete
-            </AlertDialogAction>
+            <AlertDialogAction onClick={() => onIntent("delete")}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

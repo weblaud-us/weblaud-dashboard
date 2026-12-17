@@ -92,8 +92,8 @@ export async function action({ request }: Route.ActionArgs) {
 }
 
 const STATUS_DOT: Record<ContactSubmission["status"], string> = {
-  new: "bg-[#0A84FF]",
-  read: "bg-white/25",
+  new: "bg-primary-solid",
+  read: "bg-muted-foreground/60",
   spam: "bg-red-400",
 };
 
@@ -121,7 +121,7 @@ export default function AdminContactSubmissions({
         description="Leads from the contact form."
       />
 
-      <div className="mb-4 inline-flex rounded-lg border border-white/10 p-1 gap-1">
+      <div className="mb-4 inline-flex rounded-lg border border-border p-1 gap-1">
         {[
           { label: "Inbox", to: "?", active: !showSpam && !agency },
           { label: "Agency briefs", to: "?inquiryType=agency", active: agency },
@@ -133,8 +133,8 @@ export default function AdminContactSubmissions({
             className={
               "px-3 py-1.5 rounded-md text-sm transition-colors " +
               (tab.active
-                ? "bg-white/10 text-white"
-                : "text-white/50 hover:text-white")
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:text-foreground")
             }
           >
             {tab.label}
@@ -145,7 +145,7 @@ export default function AdminContactSubmissions({
       {!showSpam && <StageFilter active={stage} />}
 
       {showSpam && result.items.length > 0 && (
-        <p className="text-sm text-white/50 mb-4">
+        <p className="text-sm text-muted-foreground mb-4">
           Filed automatically by the spam filter and never emailed to you. Use
           "Not spam" to move a real lead back to the inbox — it will be emailed
           then.
@@ -161,7 +161,7 @@ export default function AdminContactSubmissions({
         />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {result.items.length === 0 ? (
           <EmptyState
             icon={Inbox}
@@ -183,13 +183,13 @@ export default function AdminContactSubmissions({
         ) : (
         <Table>
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="text-white/60">From</TableHead>
-              <TableHead className="text-white/60">Message</TableHead>
-              <TableHead className="text-white/60">Source</TableHead>
-              <TableHead className="text-white/60">Received</TableHead>
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-ink-secondary">From</TableHead>
+              <TableHead className="text-ink-secondary">Message</TableHead>
+              <TableHead className="text-ink-secondary">Source</TableHead>
+              <TableHead className="text-ink-secondary">Received</TableHead>
               {!showSpam && (
-                <TableHead className="text-white/60">Pipeline</TableHead>
+                <TableHead className="text-ink-secondary">Pipeline</TableHead>
               )}
               <TableHead className="text-right">
                 <span className="sr-only">Actions</span>
@@ -198,10 +198,10 @@ export default function AdminContactSubmissions({
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
-              <TableRow className="border-white/10">
+              <TableRow className="border-border">
                 <TableCell
                   colSpan={showSpam ? 5 : 6}
-                  className="text-white/40 py-8 text-center"
+                  className="text-muted-foreground py-8 text-center"
                 >
                   No submissions match "{query}".
                 </TableCell>
@@ -213,41 +213,41 @@ export default function AdminContactSubmissions({
                 <TableRow
                   key={lead._id}
                   className={
-                    "border-white/10 align-top " +
-                    (lead.status === "new" ? "bg-[#0A84FF]/[0.04]" : "")
+                    "border-border align-top " +
+                    (lead.status === "new" ? "bg-primary/[0.04]" : "")
                   }
                 >
-                  <TableCell className="max-w-[220px]">
+                  <TableCell mobileLabel="From" className="max-w-[220px]">
                     <Link
                       to={`/cpadmin/contact-submissions/${lead._id}`}
-                      className="block truncate text-white font-medium hover:text-primary-bright transition-colors"
+                      className="block truncate text-foreground font-medium hover:text-primary-bright transition-colors"
                       title={name}
                     >
                       {name}
                     </Link>
-                    <div className="truncate text-xs text-white/50" title={lead.email}>
+                    <div className="truncate text-xs text-muted-foreground" title={lead.email}>
                       {lead.email}
                     </div>
                     {lead.phone && (
-                      <div className="text-xs text-white/40">{lead.phone}</div>
+                      <div className="text-xs text-muted-foreground">{lead.phone}</div>
                     )}
                   </TableCell>
-                  <TableCell className="text-white/60 max-w-md min-w-[260px] whitespace-normal">
+                  <TableCell mobileLabel="Message" detail className="text-ink-secondary max-w-md min-w-[260px] whitespace-normal">
                     {lead.inquiryType === "agency" && <span className="text-sm font-semibold">Agency brief</span>}
                     <p className="line-clamp-2 text-sm" title={lead.message}>
                       {lead.message}
                     </p>
                     {(lead.budget || lead.timeline) && (
-                      <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-white/40">
+                      <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                         {lead.budget && <span>Budget: {BUDGET_LABEL[lead.budget]}</span>}
                         {lead.timeline && <span>{TIMELINE_LABEL[lead.timeline]}</span>}
                       </div>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Source" detail>
                     <LeadSource lead={lead} />
                   </TableCell>
-                  <TableCell className="text-white/50 text-sm">
+                  <TableCell mobileLabel="Received" className="text-muted-foreground text-sm">
                     <LocalTime value={lead.createdAt} />
                     <div className="mt-1 flex items-center gap-1.5 text-xs capitalize">
                       <span className={`size-1.5 rounded-full ${STATUS_DOT[lead.status]}`} />
@@ -255,7 +255,7 @@ export default function AdminContactSubmissions({
                     </div>
                     {lead.spamReason && (
                       <div
-                        className="text-xs text-white/40 mt-1 max-w-[180px] truncate"
+                        className="text-xs text-muted-foreground mt-1 max-w-[180px] truncate"
                         title={lead.spamReason}
                       >
                         {lead.spamReason}
@@ -263,11 +263,11 @@ export default function AdminContactSubmissions({
                     )}
                   </TableCell>
                   {!showSpam && (
-                    <TableCell>
+                    <TableCell mobileLabel="Pipeline" detail>
                       <LeadPipelineSummary lead={lead} />
                     </TableCell>
                   )}
-                  <TableCell className="text-right">
+                  <TableCell mobileLabel="Actions" className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <Button variant="ghost" size="sm" asChild>
                         <Link to={`/cpadmin/contact-submissions/${lead._id}`}>

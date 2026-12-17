@@ -33,9 +33,8 @@ export default function FinanceLayout({ loaderData }: Route.ComponentProps) {
         description="The company's money, in BDT with USD beside it."
         actions={access === "view" ? <Badge variant="secondary">View only</Badge> : undefined}
       />
-      {/* Like SubNav, but it scrolls sideways on a phone instead of cutting the labels short. */}
-      <nav aria-label="Finance" className="-mx-1 mb-6 overflow-x-auto px-1">
-        <div className="inline-flex gap-1 rounded-lg border border-white/10 bg-white/[0.03] p-1">
+      <nav aria-label="Finance" className="mb-6">
+        <div className="grid grid-cols-2 sm:inline-flex gap-1 rounded-xl border border-border bg-card shadow-surface p-1">
           {[
             { to: base, label: "Overview", end: true },
             { to: `${base}/transactions`, label: "Transactions" },
@@ -48,8 +47,8 @@ export default function FinanceLayout({ loaderData }: Route.ComponentProps) {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "rounded-md px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
-                  isActive ? "bg-white/10 text-white" : "text-white/50 hover:text-white/80",
+                  "rounded-md min-h-11 sm:min-h-9 flex items-center justify-center px-3 py-1.5 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors",
+                  isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:text-ink-secondary",
                 )
               }
             >
@@ -76,11 +75,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
     return <NoFinanceAccess isAdminArea={isAdminArea} message={message} />;
   }
   return (
-    <div className="mx-auto max-w-lg rounded-xl border border-white/10 bg-card-bg p-6 text-center">
-      <h1 className="text-lg font-semibold text-white">
+    <div className="mx-auto max-w-lg rounded-xl border border-border bg-card shadow-surface p-6 text-center">
+      <h1 className="text-lg font-semibold text-foreground">
         {isRouteErrorResponse(error) && error.status === 404 ? "Not found" : "Finance couldn't load"}
       </h1>
-      <p className="mt-2 text-sm text-white/55">
+      <p className="mt-2 text-sm text-muted-foreground">
         {message ?? "Something went wrong while loading this page. Try again in a moment."}
       </p>
       <a href={financeBase(pathname)} className="mt-4 inline-block text-sm text-primary-bright hover:underline">

@@ -9,8 +9,9 @@ import { requestPageUrl } from "./request-url";
 // this is set. Set ADMIN_SESSION_SECRET (distinct from portal.server.ts's
 // PORTAL_SESSION_SECRET) so a leak of one signing key can't be replayed to
 // forge a session on the other surface.
-const sessionSecret = process.env.ADMIN_SESSION_SECRET ?? process.env.SESSION_SECRET;
-if (!sessionSecret) {
+const configuredSecret = process.env.ADMIN_SESSION_SECRET;
+const sessionSecret = configuredSecret?.trim() ? configuredSecret : process.env.SESSION_SECRET;
+if (!sessionSecret?.trim()) {
   throw new Error("ADMIN_SESSION_SECRET (or SESSION_SECRET) environment variable must be set");
 }
 

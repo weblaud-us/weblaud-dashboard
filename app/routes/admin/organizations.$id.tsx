@@ -80,29 +80,29 @@ export default function OrganizationDetail({ loaderData }: Route.ComponentProps)
             <CardContent>
               <dl className="space-y-3 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Billing email</dt>
-                  <dd className="text-white/90">{organization.billingEmail}</dd>
+                  <dt className="text-muted-foreground">Billing email</dt>
+                  <dd className="text-foreground">{organization.billingEmail}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Currency</dt>
-                  <dd className="text-white/90">{organization.defaultCurrency}</dd>
+                  <dt className="text-muted-foreground">Currency</dt>
+                  <dd className="text-foreground">{organization.defaultCurrency}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Invoice code</dt>
-                  <dd className="text-white/90">{organization.invoiceCode || "Set by the first invoice"}</dd>
+                  <dt className="text-muted-foreground">Invoice code</dt>
+                  <dd className="text-foreground">{organization.invoiceCode || "Set by the first invoice"}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Tax ID</dt>
-                  <dd className="text-white/90">{organization.taxId || "—"}</dd>
+                  <dt className="text-muted-foreground">Tax ID</dt>
+                  <dd className="text-foreground">{organization.taxId || "—"}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Address</dt>
-                  <dd className="text-white/90 text-right">{organization.address || "—"}</dd>
+                  <dt className="text-muted-foreground">Address</dt>
+                  <dd className="text-foreground text-right">{organization.address || "—"}</dd>
                 </div>
                 {organization.notes && (
-                  <div className="pt-3 border-t border-white/10">
-                    <dt className="text-white/50 mb-1">Notes</dt>
-                    <dd className="text-white/70 whitespace-pre-wrap">{organization.notes}</dd>
+                  <div className="pt-3 border-t border-border">
+                    <dt className="text-muted-foreground mb-1">Notes</dt>
+                    <dd className="text-ink-secondary whitespace-pre-wrap">{organization.notes}</dd>
                   </div>
                 )}
               </dl>
@@ -116,16 +116,16 @@ export default function OrganizationDetail({ loaderData }: Route.ComponentProps)
             </CardHeader>
             <CardContent className="space-y-1">
               {projects.length === 0 && (
-                <p className="text-sm text-white/40">No projects yet.</p>
+                <p className="text-sm text-muted-foreground">No projects yet.</p>
               )}
               {projects.map((project) => (
                 <div
                   key={project._id}
-                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-white/3 transition-colors"
+                  className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-muted transition-colors"
                 >
                   <Link
                     to={`/cpadmin/client-projects/${project._id}`}
-                    className="text-sm text-white/90 hover:text-primary-bright transition-colors truncate"
+                    className="text-sm text-foreground hover:text-primary-bright transition-colors truncate"
                   >
                     {project.name}
                   </Link>
@@ -146,18 +146,18 @@ export default function OrganizationDetail({ loaderData }: Route.ComponentProps)
             </CardHeader>
             <CardContent className="space-y-1">
               {people.length === 0 && (
-                <p className="text-sm text-white/40">No one invited yet.</p>
+                <p className="text-sm text-muted-foreground">No one invited yet.</p>
               )}
               {people.map((person) => (
                 <Link
                   key={person._id}
                   to={`/cpadmin/people/${person._id}`}
-                  className="block rounded-lg px-3 py-2 hover:bg-white/3 transition-colors"
+                  className="block rounded-lg px-3 py-2 hover:bg-muted transition-colors"
                 >
-                  <p className="text-sm text-white/90">
+                  <p className="text-sm text-foreground">
                     {person.firstName} {person.lastName}
                   </p>
-                  <p className="text-xs text-white/40 truncate">{person.email}</p>
+                  <p className="text-xs text-muted-foreground truncate">{person.email}</p>
                 </Link>
               ))}
             </CardContent>
@@ -170,8 +170,8 @@ export default function OrganizationDetail({ loaderData }: Route.ComponentProps)
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Created</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Created</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={organization.createdAt} />
                   </dd>
                 </div>
@@ -184,7 +184,7 @@ export default function OrganizationDetail({ loaderData }: Route.ComponentProps)
       <p className="mt-6">
         <Link
           to="/cpadmin/organizations"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to organizations
         </Link>

@@ -81,7 +81,7 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
               <CardDescription>What the client is being asked to pay for.</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-white/70 whitespace-pre-wrap">
+              <p className="text-sm text-ink-secondary whitespace-pre-wrap">
                 {changeRequest.description || "No description provided."}
               </p>
             </CardContent>
@@ -94,7 +94,7 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
             </CardHeader>
             <CardContent>
               {changeRequest.status === "requested" || changeRequest.status === "quoted" ? (
-                <p className="text-sm text-white/40">
+                <p className="text-sm text-muted-foreground">
                   {changeRequest.status === "requested"
                     ? "Not priced yet — a PM still needs to quote it."
                     : "Quoted — waiting on the client."}
@@ -102,8 +102,8 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
               ) : changeRequest.status === "rejected" ? (
                 <dl className="space-y-3 text-sm">
                   <div>
-                    <dt className="text-white/50 mb-1">Rejection reason</dt>
-                    <dd className="text-white/70 whitespace-pre-wrap">
+                    <dt className="text-muted-foreground mb-1">Rejection reason</dt>
+                    <dd className="text-ink-secondary whitespace-pre-wrap">
                       {changeRequest.rejectionReason || "—"}
                     </dd>
                   </div>
@@ -111,13 +111,13 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
               ) : (
                 <dl className="space-y-3 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Approved by</dt>
-                    <dd className="text-white/90">{personName(changeRequest.approvedBy)}</dd>
+                    <dt className="text-muted-foreground">Approved by</dt>
+                    <dd className="text-foreground">{personName(changeRequest.approvedBy)}</dd>
                   </div>
                   {changeRequest.approvedAt && (
                     <div className="flex justify-between gap-4">
-                      <dt className="text-white/50">Approved at</dt>
-                      <dd className="text-white/90">
+                      <dt className="text-muted-foreground">Approved at</dt>
+                      <dd className="text-foreground">
                         <LocalTime value={changeRequest.approvedAt} withTime />
                       </dd>
                     </div>
@@ -136,10 +136,10 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Amount</dt>
-                  <dd className="text-white">
+                  <dt className="text-muted-foreground">Amount</dt>
+                  <dd className="text-foreground">
                     {changeRequest.status === "requested" ? (
-                      <span className="text-white/30">Not priced yet</span>
+                      <span className="text-muted-foreground">Not priced yet</span>
                     ) : (
                       money(changeRequest.priceAmount, changeRequest.currency)
                     )}
@@ -147,11 +147,11 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
                 </div>
                 {changeRequest.invoiceId && (
                   <div className="flex justify-between">
-                    <dt className="text-white/50">Invoice</dt>
+                    <dt className="text-muted-foreground">Invoice</dt>
                     <dd>
                       <Link
                         to={`/cpadmin/invoices/${changeRequest.invoiceId}`}
-                        className="text-[#0A84FF] hover:underline"
+                        className="text-primary hover:underline"
                       >
                         View draft
                       </Link>
@@ -171,14 +171,14 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
                 <>
                   <Link
                     to={`/cpadmin/client-projects/${project._id}`}
-                    className="block text-white font-medium hover:text-primary-bright transition-colors"
+                    className="block text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {project.name}
                   </Link>
-                  {orgName && <p className="text-white/50">{orgName}</p>}
+                  {orgName && <p className="text-muted-foreground">{orgName}</p>}
                 </>
               ) : (
-                <p className="text-white/40">—</p>
+                <p className="text-muted-foreground">—</p>
               )}
             </CardContent>
           </Card>
@@ -190,12 +190,12 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-white/50">By</dt>
-                  <dd className="text-white/90">{personName(changeRequest.requestedBy)}</dd>
+                  <dt className="text-muted-foreground">By</dt>
+                  <dd className="text-foreground">{personName(changeRequest.requestedBy)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">On</dt>
-                  <dd className="text-white/90"><LocalTime value={changeRequest.createdAt} /></dd>
+                  <dt className="text-muted-foreground">On</dt>
+                  <dd className="text-foreground"><LocalTime value={changeRequest.createdAt} /></dd>
                 </div>
               </dl>
             </CardContent>
@@ -206,7 +206,7 @@ export default function ChangeRequestDetail({ loaderData }: Route.ComponentProps
       <p className="mt-6">
         <Link
           to="/cpadmin/change-requests"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to change requests
         </Link>

@@ -1,0 +1,158 @@
+.pay-sheet {
+  max-width: 810px;
+  margin-inline: auto;
+  container: payslip / inline-size;
+}
+.pay-sheet > .no-print {
+  margin-bottom: 16px;
+}
+.pay-paper {
+  --paper-blue: #0a84ff;
+  --paper-line: #d8e2f0;
+  color-scheme: light;
+  background: white;
+  color: #142239;
+  padding: clamp(16px, 6cqi, 50px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--surface-shadow);
+  overflow-wrap: anywhere;
+}
+.pay-mast,
+.pay-footer,
+.pay-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pay-mast,
+.pay-footer {
+  font-size: 12px;
+  color: #50617a;
+  font-weight: 500;
+}
+.pay-mast {
+  border-bottom: 1px solid var(--paper-line);
+  padding-bottom: 14px;
+}
+.pay-mast img {
+  width: clamp(112px, 22cqi, 146px);
+  margin-left: -0.6cqi;
+}
+.pay-mast span {
+  text-align: right;
+}
+.pay-title p {
+  color: #0658af;
+  font-weight: 600;
+  padding-top: 4px;
+}
+.pay-amount {
+  background: #0768cd;
+  color: white;
+  text-align: right;
+  min-width: 40%;
+  padding: 16px 22px;
+}
+.pay-amount span {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.pay-amount strong {
+  display: block;
+  font-size: clamp(22px, 4cqi, 30px);
+  line-height: 1.3;
+}
+.pay-paper section {
+  margin-top: 24px;
+}
+.pay-paper h2 {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--paper-blue);
+}
+.pay-paper h2 span {
+  color: #0768cd;
+  margin-right: 12px;
+}
+.pay-paper dl > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 1.65fr);
+  gap: 12px;
+  border-bottom: 1px solid var(--paper-line);
+  padding-block: 8px;
+}
+.pay-paper dt {
+  color: #50617a;
+}
+.pay-paper dd {
+  text-align: right;
+}
+.pay-paper section:first-of-type dl > div:first-child dd,
+.pay-paper section:not(:first-of-type) dl > div:last-child {
+  font-weight: 600;
+}
+.pay-footer {
+  margin-top: 40px;
+  border-top: 1px solid var(--paper-blue);
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+@container payslip (max-width: 480px) {
+  .pay-sheet .row {
+    gap: 8px;
+    width: 100%;
+  }
+  .pay-sheet .row .btn {
+    flex: 1 1 auto;
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .pay-title {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 15px;
+  }
+  .pay-amount {
+    text-align: left;
+    padding: 12px 14px;
+  }
+  .pay-paper dl > div {
+    font-size: 13px;
+  }
+  .pay-footer {
+    gap: 4px;
+  }
+}
+@media print {
+  .pay-sheet {
+    container-type: normal;
+  }
+  body:has(.work) .pay-paper {
+    border: 0;
+    padding: 0;
+    font-size: 10pt;
+  }
+  body:has(.work) .pay-paper :is(.pay-footer, h2) {
+    border-color: var(--paper-blue) !important;
+  }
+  body:has(.work) .pay-paper :is(h2 span, .pay-title p, .pay-amount strong) {
+    color: #0658af !important;
+  }
+  .pay-paper section,
+  .pay-title,
+  .pay-footer {
+    break-inside: avoid;
+  }
+  .pay-paper dl > div {
+    padding-block: 5px;
+  }
+  .pay-mast img {
+    width: 145px;
+  }
+  .pay-amount {
+    padding: 12px 0;
+  }
+}

@@ -136,7 +136,7 @@ export default function AdminTestimonials({
         <ListSearch value={query} onChange={setQuery} placeholder="Search this page..." className="mb-4" />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {result.items.length === 0 ? (
           <EmptyState
             icon={Quote}
@@ -152,54 +152,54 @@ export default function AdminTestimonials({
         ) : (
         <Table>
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="text-white/60">Quote</TableHead>
-              <TableHead className="text-white/60">Author</TableHead>
-              <TableHead className="text-white/60">Status</TableHead>
-              <TableHead className="text-white/60 text-right">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-ink-secondary">Quote</TableHead>
+              <TableHead className="text-ink-secondary">Author</TableHead>
+              <TableHead className="text-ink-secondary">Status</TableHead>
+              <TableHead className="text-ink-secondary text-right">
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
-              <TableRow className="border-white/10">
-                <TableCell colSpan={4} className="text-white/40 py-8 text-center">
+              <TableRow className="border-border">
+                <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
                   No testimonials match "{query}".
                 </TableCell>
               </TableRow>
             )}
             {filtered.map((testimonial) => (
-              <TableRow key={testimonial._id} className="border-white/10">
-                <TableCell className="max-w-md">
+              <TableRow key={testimonial._id} className="border-border">
+                <TableCell mobileLabel="Quote" className="max-w-md">
                   <Link
                     to={`/cpadmin/testimonials/${testimonial._id}`}
-                    className="block truncate text-white font-medium hover:text-primary-bright transition-colors"
+                    className="block truncate text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {testimonial.quote}
                   </Link>
                 </TableCell>
-                <TableCell className="text-white/50">
+                <TableCell mobileLabel="Author" className="text-muted-foreground">
                   {testimonial.authorName}
-                  <span className="text-white/30">
+                  <span className="text-muted-foreground">
                     {" "}
                     — {testimonial.authorTitle}
                   </span>
                 </TableCell>
-                <TableCell>
+                <TableCell mobileLabel="Status">
                   <Badge
                     variant={testimonial.isActive ? "default" : "secondary"}
                   >
                     {testimonial.isActive ? "Active" : "Hidden"}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Link to={`/cpadmin/testimonials/${testimonial._id}`}>
-                    <Button variant="ghost" size="sm">
+                <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to={`/cpadmin/testimonials/${testimonial._id}`}>
                       <Eye className="size-3.5" />
                       View
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"
@@ -301,7 +301,7 @@ export default function AdminTestimonials({
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-white/70">
+            <label className="flex items-center gap-2 text-sm text-ink-secondary">
               <Checkbox
                 name="isActive"
                 defaultChecked={editingItem?.isActive ?? true}
@@ -310,7 +310,7 @@ export default function AdminTestimonials({
             </label>
 
             {fetcher.data && "error" in fetcher.data && fetcher.data.error && (
-              <p className="text-red-400 text-sm">{fetcher.data.error}</p>
+              <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>
             )}
 
             <DialogFooter>

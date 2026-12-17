@@ -1,7 +1,7 @@
 import { apiFetch, ApiError } from "./api.server";
 import { callAdminApi } from "./session.server";
 import { pipelineBodyFromForm } from "./leads";
-import type { Organization } from "./types";
+import { redirect } from "react-router";
 
 /** Backend admin base for a lead source, e.g. "/contact/admin". */
 export type LeadApiBase = "/contact/admin" | "/estimates/admin" | "/audits/admin";
@@ -41,12 +41,6 @@ export async function handleLeadPipelineIntent(
   return undefined;
 }
 
-/**
- * Lead → client in one step: creates the Organization, invites the contact
- * into the portal as its client admin (which sends the invite email), and
- * marks the lead won. Each step needs the previous one, so a failure part way
- * says exactly how far it got rather than leaving the admin to guess.
- */
 async function convertToClient(
   request: Request,
   formData: FormData,
@@ -54,62 +48,33 @@ async function convertToClient(
   id: string,
 ) {
   const field = (name: string) => String(formData.get(name) ?? "").trim();
-  const email = field("email");
-
-  let org: Organization;
   try {
-    org = await callAdminApi(request, (accessToken) =>
-      apiFetch<Organization>("/organizations", {
-        method: "POST",
-        accessToken,
-        body: { name: field("organizationName"), billingEmail: email },
-      }),
-    );
-  } catch (err) {
-    return toActionError(err, "Couldn't create the organization");
-  }
-
-  try {
-    await callAdminApi(request, (accessToken) =>
-      apiFetch("/users/invite", {
-        method: "POST",
-        accessToken,
-        body: {
-          firstName: field("firstName"),
-          lastName: field("lastName"),
-          email,
-          role: "user",
-          organization: org._id,
-          orgRole: "client_admin",
+    const row = await callAdminApi(request, (accessToken) =>
+      apiFetch<{ _id: string; organization: string; project: string; completedAt?: string }>(
+        "/onboarding/convert",
+        {
+          method: "POST",
+          accessToken,
+          body: {
+            id,
+            source: apiBase.split("/")[1],
+            organization: field("organization") || undefined,
+            organizationName: field("organizationName"),
+            firstName: field("firstName"),
+            lastName: field("lastName"),
+            email: field("email"),
+          },
         },
-      }),
+      ),
+    );
+    throw redirect(
+      row.completedAt
+        ? `/cpadmin/client-projects/${row.project}/onboarding`
+        : `/cpadmin/client-projects/new?organization=${row.organization}&conversion=${row._id}`,
     );
   } catch (err) {
-    return toActionError(
-      err,
-      `Organization "${org.name}" was created, but the portal invite failed — invite them from People`,
-    );
+    return toActionError(err, "Couldn’t finish conversion");
   }
-
-  try {
-    await callAdminApi(request, (accessToken) =>
-      apiFetch(`${apiBase}/${id}/pipeline`, {
-        method: "PATCH",
-        accessToken,
-        body: { stage: "won" },
-      }),
-    );
-  } catch (err) {
-    return toActionError(
-      err,
-      "Client created and invited, but the lead couldn't be marked won",
-    );
-  }
-
-  return {
-    ok: true as const,
-    message: `${org.name} created and ${email} invited to the portal.`,
-  };
 }
 
 function toActionError(err: unknown, prefix?: string): { error: string } {
@@ -117,4 +82,14 @@ function toActionError(err: unknown, prefix?: string): { error: string } {
   if (err instanceof Response) throw err;
   const detail = err instanceof ApiError ? err.message : "Something went wrong.";
   return { error: prefix ? `${prefix}: ${detail}` : detail };
+}
+
+export async function resumeConversion(request: Request, key: string) {
+  if (new URL(request.url).searchParams.get("resume") !== "1") return null;
+  return callAdminApi(request, (accessToken) =>
+    apiFetch<{ email: string; organizationName: string; organization: string }>(
+      "/onboarding/conversions/" + key,
+      { accessToken },
+    ),
+  );
 }

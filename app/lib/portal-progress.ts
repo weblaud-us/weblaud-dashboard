@@ -35,3 +35,22 @@ export function invoicedTotal(invoices: Pick<Invoice, "status" | "total">[]): nu
     .filter((i) => i.status !== "draft" && i.status !== "void")
     .reduce((sum, i) => sum + i.total, 0);
 }
+
+/**
+ * Σ per currency across everything still owed — sent/overdue invoices count
+ * their full total (they have zero payments by construction: any payment
+ * flips them to paid/partially_paid — see InvoiceService.settleFromLedger),
+ * partially_paid counts only the remaining balance. Grouped by currency,
+ * never summed across currencies — no FX conversion anywhere in this system.
+ */
+export function outstandingByCurrency(invoices: Invoice[]): [string, number][] {
+  const totals = new Map<string, number>();
+  for (const inv of invoices) {
+    let owed = 0;
+    if (inv.status === "sent" || inv.status === "overdue") owed = inv.total;
+    else if (inv.status === "partially_paid") owed = inv.total - (inv.amountPaid ?? 0);
+    else continue;
+    totals.set(inv.currency, (totals.get(inv.currency) ?? 0) + owed);
+  }
+  return [...totals.entries()];
+}

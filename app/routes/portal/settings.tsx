@@ -34,7 +34,15 @@ export async function action({ request }: Route.ActionArgs) {
     }
 
     if (intent === "email-preferences") {
-      const categories = ["contracts", "invoices", "approvals", "changeRequests", "updates", "mentions", "digest"] as const;
+      const categories = [
+        "contracts",
+        "invoices",
+        "approvals",
+        "changeRequests",
+        "updates",
+        "mentions",
+        "digest",
+      ] as const;
       const body = Object.fromEntries(categories.map((c) => [c, formData.get(c) === "on"]));
       await callPortalApi(request, (accessToken) =>
         apiFetch("/users/me/email-preferences", { method: "PATCH", accessToken, body }),
@@ -69,11 +77,14 @@ export default function PortalSettings({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="max-w-2xl">
-      <AdminPageHeader title="Settings" description="Manage your profile, notifications and password." />
+      <AdminPageHeader
+        title="Settings"
+        description="Manage your profile, notifications and password."
+      />
       <div className="space-y-6">
         <ProfileForm user={user} avatarUrl={avatarUrl} />
         <PushNotificationsCard />
-        <EmailPreferencesForm preferences={user.emailPreferences} />
+        {user.role !== "employee" && <EmailPreferencesForm preferences={user.emailPreferences} />}
         <ChangePasswordForm />
       </div>
     </div>

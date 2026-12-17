@@ -1,9 +1,10 @@
+import { AdminPageHeader } from "~/components/admin/page-header";
 import { useEffect, useState } from "react";
 import { useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/projects.$id.updates";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callPortalApi } from "~/lib/portal.server";
+import { projectApi, adminProjectContext } from "~/lib/project-workspace.server";
 import type { ProjectUpdateItem, UpdateAuthorRef } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { Button } from "~/components/ui/button";
@@ -18,10 +19,10 @@ import { MessageSquarePlus, Check, X, RotateCcw, MessagesSquare } from "lucide-r
 import { LocalTime } from "~/components/ui/local-time";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const updates = await callPortalApi(request, (accessToken) =>
+  const updates = await projectApi(request)(request, (accessToken) =>
     apiFetch<ProjectUpdateItem[]>(`/portal/projects/${params.id}/updates`, { accessToken }),
   );
-  return { updates };
+  return { updates, adminContext: await adminProjectContext(request, params.id) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -30,7 +31,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
   try {
     if (intent === "create") {
-      await callPortalApi(request, (accessToken) =>
+      await projectApi(request)(request, (accessToken) =>
         apiFetch(`/portal/projects/${params.id}/updates`, {
           method: "POST",
           accessToken,
@@ -49,7 +50,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     if (intent === "resubmit") {
       const id = String(formData.get("id"));
-      await callPortalApi(request, (accessToken) =>
+      await projectApi(request)(request, (accessToken) =>
         apiFetch(`/portal/updates/${id}`, {
           method: "PATCH",
           accessToken,
@@ -64,7 +65,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     if (intent === "approve") {
       const id = String(formData.get("id"));
-      await callPortalApi(request, (accessToken) =>
+      await projectApi(request)(request, (accessToken) =>
         apiFetch(`/portal/updates/${id}/approve`, { method: "POST", accessToken }),
       );
       return { ok: true };
@@ -72,7 +73,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     if (intent === "reject") {
       const id = String(formData.get("id"));
-      await callPortalApi(request, (accessToken) =>
+      await projectApi(request)(request, (accessToken) =>
         apiFetch(`/portal/updates/${id}/reject`, {
           method: "POST",
           accessToken,
@@ -107,7 +108,7 @@ function AuthorAvatar({ author }: { author: UpdateAuthorRef | string | undefined
   return (
     <Avatar size="sm">
       {author.avatar && <AvatarImage src={author.avatar} alt="" />}
-      <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+      <AvatarFallback className="text-xs">{initials}</AvatarFallback>
     </Avatar>
   );
 }
@@ -129,7 +130,10 @@ function ComposeUpdateForm({ onDone }: { onDone: () => void }) {
   }, [fetcher.state, fetcher.data]);
 
   return (
-    <fetcher.Form method="post" className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3 mb-6">
+    <fetcher.Form
+      method="post"
+      className="rounded-xl border border-border bg-card shadow-surface p-5 space-y-3 mb-6"
+    >
       <input type="hidden" name="intent" value="create" />
       <div className="grid grid-cols-[1fr_auto] gap-3">
         <div className="space-y-1.5">
@@ -147,7 +151,13 @@ function ComposeUpdateForm({ onDone }: { onDone: () => void }) {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="body">Details</Label>
-        <Textarea id="body" name="body" required className="h-24" placeholder="What happened, what's next..." />
+        <Textarea
+          id="body"
+          name="body"
+          required
+          className="h-24"
+          placeholder="What happened, what's next..."
+        />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="progressValue">Progress estimate % (optional)</Label>
@@ -160,7 +170,7 @@ function ComposeUpdateForm({ onDone }: { onDone: () => void }) {
           className="max-w-[180px]"
           aria-describedby="progressValue-help"
         />
-        <p id="progressValue-help" className="text-xs text-white/40">
+        <p id="progressValue-help" className="text-xs text-muted-foreground">
           Shown on this update only. Overall progress comes from the task board.
         </p>
       </div>
@@ -246,17 +256,19 @@ function UpdateCard({
   currentUserId: string;
 }) {
   const [isResubmitting, setIsResubmitting] = useState(false);
-  const isOwnAuthor =
-    typeof update.author !== "string" && update.author._id === currentUserId;
+  const isOwnAuthor = typeof update.author !== "string" && update.author._id === currentUserId;
 
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
+    <div
+      id={"record-" + update._id}
+      className="rounded-xl border border-border bg-card shadow-surface p-5"
+    >
       <div className="flex items-start justify-between gap-3 mb-2">
         <div className="flex items-center gap-2.5">
           <AuthorAvatar author={update.author} />
           <div>
-            <p className="text-sm text-white font-medium">{update.title}</p>
-            <p className="text-xs text-white/40">
+            <p className="text-sm text-foreground font-medium">{update.title}</p>
+            <p className="text-xs text-muted-foreground">
               {authorName(update.author)} · {update.authorRole === "pm" ? "PM" : "Developer"} ·{" "}
               <LocalTime value={update.createdAt} />
             </p>
@@ -269,17 +281,17 @@ function UpdateCard({
         </div>
       </div>
 
-      <p className="text-sm text-white/70 whitespace-pre-wrap">{update.body}</p>
+      <p className="text-sm text-ink-secondary whitespace-pre-wrap">{update.body}</p>
 
       {update.progressValue !== undefined && (
-        <p className="text-xs text-white/40 mt-2">
+        <p className="text-xs text-muted-foreground mt-2">
           {update.authorRole === "pm" ? "PM estimate" : "Estimate"}: {update.progressValue}%
         </p>
       )}
 
       {update.status === "rejected" && update.reviewNote && (
         <div className="mt-3 rounded-lg border border-red-500/20 bg-red-500/5 px-3 py-2">
-          <p className="text-xs text-red-300">
+          <p className="text-xs text-danger-ink">
             <span className="font-medium">Feedback:</span> {update.reviewNote}
           </p>
         </div>
@@ -302,7 +314,7 @@ function UpdateCard({
       )}
 
       {update.status === "pending_review" && isPm && (
-        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/10">
+        <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border">
           <ApproveButton id={update._id} />
           <RejectForm id={update._id} />
         </div>
@@ -332,11 +344,19 @@ function ApproveButton({ id }: { id: string }) {
 
 export default function PortalProjectUpdates({ loaderData }: Route.ComponentProps) {
   const { updates } = loaderData;
-  const { user, isPm, isStaffOnProject } = useOutletContext<ProjectWorkspaceContext>();
+  const portal = useOutletContext<ProjectWorkspaceContext>();
+  const { user, isPm, isStaffOnProject } = loaderData.adminContext ?? portal;
   const [isComposing, setIsComposing] = useState(false);
 
   return (
     <div>
+      {loaderData.adminContext && (
+        <AdminPageHeader
+          title="Project updates"
+          description={loaderData.adminContext.project.name}
+          backTo={`/cpadmin/client-projects/${loaderData.adminContext.project._id}`}
+        />
+      )}
       {isStaffOnProject && !isComposing && (
         <Button size="sm" className="mb-6" onClick={() => setIsComposing(true)}>
           <MessageSquarePlus className="size-4" />
@@ -348,7 +368,7 @@ export default function PortalProjectUpdates({ loaderData }: Route.ComponentProp
       )}
 
       {updates.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+        <div className="rounded-xl border border-border bg-card shadow-surface">
           <EmptyState
             icon={MessagesSquare}
             title="No updates yet"

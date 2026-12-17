@@ -143,7 +143,7 @@ function AddEntryForm({ tasks }: { tasks: Task[] }) {
         <Input id="note" name="note" placeholder="What did you work on?" />
       </div>
       <div className="flex items-center gap-3 col-span-2 sm:col-span-1">
-        <label className="flex items-center gap-1.5 text-xs text-white/60">
+        <label className="flex items-center gap-1.5 text-xs text-ink-secondary">
           <Checkbox name="billable" defaultChecked />
           Billable
         </label>
@@ -160,19 +160,19 @@ function EntryRow({ entry, canManage }: { entry: TimeEntry; canManage: boolean }
   const isDeleting = fetcher.state !== "idle";
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-black/20 px-3.5 py-2.5">
-      <Clock className="size-4 text-white/30 shrink-0" />
+    <div className="flex items-center gap-3 rounded-lg border border-border bg-muted px-3.5 py-2.5">
+      <Clock className="size-4 text-muted-foreground shrink-0" />
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-white">
+        <p className="text-sm text-foreground">
           {formatShortDate(entry.date)} &middot;{" "}
           {formatHours(entry.minutes)}h
-          {taskTitle(entry.task) && <span className="text-white/40"> &middot; {taskTitle(entry.task)}</span>}
+          {taskTitle(entry.task) && <span className="text-muted-foreground"> &middot; {taskTitle(entry.task)}</span>}
         </p>
-        {entry.note && <p className="text-xs text-white/40 truncate">{entry.note}</p>}
+        {entry.note && <p className="text-xs text-muted-foreground truncate">{entry.note}</p>}
       </div>
-      {!entry.billable && <span className="text-[10px] text-white/30 shrink-0">Non-billable</span>}
+      {!entry.billable && <span className="text-xs text-muted-foreground shrink-0">Non-billable</span>}
       {entry.invoiced ? (
-        <span className="flex items-center gap-1 text-[10px] text-emerald-400 shrink-0">
+        <span className="flex items-center gap-1 text-xs text-success-ink shrink-0">
           <Receipt className="size-3" />
           Invoiced
         </span>
@@ -265,7 +265,7 @@ export default function PortalProjectTime({ loaderData }: Route.ComponentProps) 
               >
                 Prev week
               </Button>
-              <span className="text-xs text-white/50">
+              <span className="text-xs text-muted-foreground">
                 {formatShortDate(weekStart)} &ndash; {formatShortDate(addUtcDays(weekEnd, -1))}
               </span>
               <Button
@@ -294,7 +294,7 @@ export default function PortalProjectTime({ loaderData }: Route.ComponentProps) 
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-base">Your entries this week</CardTitle>
-            <span className="text-sm text-white/60 tabular-nums">{formatHours(myTotalMinutes)}h total</span>
+            <span className="text-sm text-ink-secondary tabular-nums">{formatHours(myTotalMinutes)}h total</span>
           </div>
         </CardHeader>
         <CardContent>
@@ -319,8 +319,8 @@ export default function PortalProjectTime({ loaderData }: Route.ComponentProps) 
             {[...byOther.entries()].map(([id, { name, entries: rows }]) => (
               <div key={id}>
                 <div className="flex items-center justify-between mb-1.5">
-                  <p className="text-sm text-white/80">{name}</p>
-                  <span className="text-xs text-white/40 tabular-nums">
+                  <p className="text-sm text-ink-secondary">{name}</p>
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {formatHours(rows.reduce((sum, e) => sum + e.minutes, 0))}h
                   </span>
                 </div>
@@ -343,7 +343,7 @@ export default function PortalProjectTime({ loaderData }: Route.ComponentProps) 
           <CardContent>
             <GenerateInvoiceForm unbilledIds={unbilledIds} />
             {unbilledIds.length === 0 && (
-              <p className="text-sm text-white/40">Nothing unbilled, every logged entry is already on an invoice.</p>
+              <p className="text-sm text-muted-foreground">Nothing unbilled, every logged entry is already on an invoice.</p>
             )}
           </CardContent>
         </Card>

@@ -58,7 +58,8 @@ export async function action({ request }: Route.ActionArgs) {
   if (intent === "create") return answer(createEntry(request, form));
   if (intent === "set-rate") {
     const defaultRate = readNumber(form.get("defaultRate"));
-    if (!(defaultRate > 0)) return answer(refused("Enter how many BDT one USD costs, such as 123."));
+    if (!(defaultRate > 0))
+      return answer(refused("Enter how many BDT one USD costs, such as 123."));
     return answer(writeFinance(request, "PATCH", "/settings", { defaultRate }));
   }
   return answer(refused("Unknown action."));
@@ -84,17 +85,23 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
     submit(next, { method: "get", preventScrollReset: true });
   };
   const exportQuery = entryQuery(params);
-  const isLoading = navigation.state === "loading" && navigation.location?.pathname === `${base}/transactions`;
+  const isLoading =
+    navigation.state === "loading" && navigation.location?.pathname === `${base}/transactions`;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-white/55">
+        <p className="text-sm text-muted-foreground">
           {canEdit && settings.defaultRate ? (
             <>
               New entries start at{" "}
-              <span className="text-white/80 tabular-nums">{settings.defaultRate} BDT per USD</span>.{" "}
-              <button type="button" onClick={() => setIsEditingRate(true)} className="text-primary-bright hover:underline">
+              <span className="text-ink-secondary tabular-nums">{settings.defaultRate} BDT per USD</span>
+              .{" "}
+              <button
+                type="button"
+                onClick={() => setIsEditingRate(true)}
+                className="text-primary-bright hover:underline"
+              >
                 Change
               </button>
             </>
@@ -105,7 +112,7 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
         <div className="flex flex-wrap gap-2">
           <a
             href={`${base}/export${exportQuery ? `?${exportQuery}` : ""}`}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }),"min-h-11 sm:min-h-8")}
             download
           >
             <Download className="size-3.5" />
@@ -132,11 +139,11 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
           // Text is sent on Enter, every select straight away.
           if ((e.target as HTMLElement).tagName === "SELECT") apply(e.currentTarget);
         }}
-        className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-card-bg p-3 lg:grid-cols-[1.5fr_repeat(5,1fr)]"
+        className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card shadow-surface p-3 @[960px]:grid-cols-[1.5fr_repeat(5,1fr)]"
       >
         <input type="hidden" name="limit" value={params.get("limit") ?? ""} />
-        <div className="relative col-span-2 lg:col-span-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-white/40" />
+        <div className="relative col-span-2 @[960px]:col-span-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             name="q"
             type="search"
@@ -184,7 +191,13 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
             </optgroup>
           ))}
         </FilterSelect>
-        <FilterSelect name="show" label="Show" value={show} empty="Current entries" className="col-span-2 lg:col-span-1">
+        <FilterSelect
+          name="show"
+          label="Show"
+          value={show}
+          empty="Current entries"
+          className="col-span-2 lg:col-span-1"
+        >
           <option value="undated">Without a date</option>
           <option value="deleted">Deleted</option>
         </FilterSelect>
@@ -194,12 +207,15 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
       </Form>
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm">
-        <p className="text-white/55">
+        <p className="text-muted-foreground">
           {list.meta.total} {list.meta.total === 1 ? "entry" : "entries"}
           {isFiltered && (
             <>
               {" · "}
-              <Link to="." className="inline-flex items-center gap-1 text-primary-bright hover:underline">
+              <Link
+                to="."
+                className="inline-flex items-center gap-1 text-primary-bright hover:underline"
+              >
                 <X className="size-3.5" />
                 Clear filters
               </Link>
@@ -207,19 +223,19 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
           )}
         </p>
         {show !== "deleted" && list.meta.total > 0 && (
-          <p className="text-white/55 tabular-nums">
-            In <span className="text-white/85">{formatBdt(list.totals.in.bdt)}</span>{" "}
-            <span className="text-white/40">{formatUsd(list.totals.in.usd)}</span>
-            <span className="mx-2 text-white/20">·</span>
-            Out <span className="text-white/85">{formatBdt(list.totals.out.bdt)}</span>{" "}
-            <span className="text-white/40">{formatUsd(list.totals.out.usd)}</span>
+          <p className="text-muted-foreground tabular-nums">
+            In <span className="text-foreground">{formatBdt(list.totals.in.bdt)}</span>{" "}
+            <span className="text-muted-foreground">{formatUsd(list.totals.in.usd)}</span>
+            <span className="mx-2 text-muted-foreground">·</span>
+            Out <span className="text-foreground">{formatBdt(list.totals.out.bdt)}</span>{" "}
+            <span className="text-muted-foreground">{formatUsd(list.totals.out.usd)}</span>
           </p>
         )}
       </div>
 
       <div
         className={cn(
-          "rounded-xl border border-white/10 bg-white/[0.02] overflow-hidden transition-opacity",
+          "rounded-xl border border-border bg-card shadow-surface overflow-hidden transition-opacity",
           isLoading && "opacity-60",
         )}
       >
@@ -270,7 +286,13 @@ function FilterSelect({
   className?: string;
 }) {
   return (
-    <Select name={name} aria-label={label} defaultValue={value ?? ""} key={value ?? ""} className={cn("py-2", className)}>
+    <Select
+      name={name}
+      aria-label={label}
+      defaultValue={value ?? ""}
+      key={value ?? ""}
+      className={cn("py-2", className)}
+    >
       <option value="">{empty ?? `Any ${label.toLowerCase()}`}</option>
       {children}
     </Select>
@@ -278,36 +300,51 @@ function FilterSelect({
 }
 
 /** A table from md up; a list of cards below, so nothing scrolls sideways on a phone. */
-function EntryRows({ entries, base, deleted }: { entries: FinanceEntry[]; base: string; deleted: boolean }) {
+function EntryRows({
+  entries,
+  base,
+  deleted,
+}: {
+  entries: FinanceEntry[];
+  base: string;
+  deleted: boolean;
+}) {
   const who = (entry: FinanceEntry) =>
     entry.person?.name ?? (entry.type === "expense" ? "Company" : "—");
-  const amount = (entry: FinanceEntry) => `${isMoneyIn(entry.type) ? "+" : "−"}${formatAmount(entry.amount, entry.currency)}`;
+  const amount = (entry: FinanceEntry) =>
+    `${isMoneyIn(entry.type) ? "+" : "−"}${formatAmount(entry.amount, entry.currency)}`;
 
   return (
     <>
-      <ul className="divide-y divide-white/5 md:hidden">
+      <ul className="divide-y divide-border @[800px]:hidden">
         {entries.map((entry) => (
           <li key={entry._id}>
-            <Link to={`${base}/transactions/${entry._id}`} className="block px-4 py-3 hover:bg-white/[0.03]">
+            <Link
+              to={`${base}/transactions/${entry._id}`}
+              className="block px-4 py-3 hover:bg-muted"
+            >
               <div className="flex items-start justify-between gap-3">
-                <p className="min-w-0 text-sm text-white">{entry.description}</p>
-                <p className="shrink-0 text-sm tabular-nums text-white/90">{amount(entry)}</p>
+                <p className="min-w-0 text-sm text-foreground">
+                  {entry.description}
+                  {entry.source && <span className="ml-2 text-xs text-primary">Payroll</span>}
+                </p>
+                <p className="max-w-[48%] text-right text-sm tabular-nums text-foreground">{amount(entry)}</p>
               </div>
-              <p className="mt-1 text-xs text-white/45">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {formatWhen(entry)} · {TYPE_LABEL[entry.type]}
                 {entry.category && ` · ${entry.category}`} · {who(entry)}
               </p>
               {deleted && entry.deleteReason && (
-                <p className="mt-1 text-xs text-red-300/80">Deleted: {entry.deleteReason}</p>
+                <p className="mt-1 text-xs text-danger-ink">Deleted: {entry.deleteReason}</p>
               )}
             </Link>
           </li>
         ))}
       </ul>
 
-      <table className="hidden w-full text-sm md:table">
+      <table className="hidden w-full text-sm @[800px]:table">
         <thead>
-          <tr className="border-b border-white/10 text-left text-xs text-white/50">
+          <tr className="border-b border-border text-left text-xs text-muted-foreground">
             <th className="px-4 py-2.5 font-medium">Date</th>
             <th className="px-2 py-2.5 font-medium">Description</th>
             <th className="px-2 py-2.5 font-medium">Type</th>
@@ -318,30 +355,36 @@ function EntryRows({ entries, base, deleted }: { entries: FinanceEntry[]; base: 
         </thead>
         <tbody>
           {entries.map((entry) => (
-            <tr key={entry._id} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
-              <td className="px-4 py-2.5 whitespace-nowrap text-white/60">{formatWhen(entry)}</td>
+            <tr
+              key={entry._id}
+              className="border-b border-border last:border-0 hover:bg-muted"
+            >
+              <td className="px-4 py-2.5 whitespace-nowrap text-ink-secondary">{formatWhen(entry)}</td>
               <td className="px-2 py-2.5 max-w-[22rem]">
                 <Link
                   to={`${base}/transactions/${entry._id}`}
-                  className="text-white hover:text-primary-bright transition-colors"
+                  className="text-foreground hover:text-primary-bright transition-colors"
                 >
                   {entry.description}
+                  {entry.source && <span className="ml-2 text-xs text-primary">Payroll</span>}
                 </Link>
                 {(entry.note || (deleted && entry.deleteReason)) && (
-                  <p className="mt-0.5 truncate text-xs text-white/40">
+                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
                     {deleted && entry.deleteReason ? `Deleted: ${entry.deleteReason}` : entry.note}
                   </p>
                 )}
               </td>
-              <td className="px-2 py-2.5 text-white/60">
+              <td className="px-2 py-2.5 text-ink-secondary">
                 {TYPE_LABEL[entry.type]}
-                {entry.category && <p className="text-xs text-white/40">{entry.category}</p>}
+                {entry.category && <p className="text-xs text-muted-foreground">{entry.category}</p>}
               </td>
-              <td className="px-2 py-2.5 whitespace-nowrap text-white/60">{who(entry)}</td>
-              <td className="px-2 py-2.5 whitespace-nowrap text-right tabular-nums text-white/90">{amount(entry)}</td>
+              <td className="px-2 py-2.5 whitespace-nowrap text-ink-secondary">{who(entry)}</td>
+              <td className="px-2 py-2.5 whitespace-nowrap text-right tabular-nums text-foreground">
+                {amount(entry)}
+              </td>
               <td className="px-4 py-2.5 whitespace-nowrap text-right tabular-nums">
-                <span className="text-white/70">{formatBdt(entry.value.bdt)}</span>
-                <span className="block text-xs text-white/40">{formatUsd(entry.value.usd)}</span>
+                <span className="text-ink-secondary">{formatBdt(entry.value.bdt)}</span>
+                <span className="block text-xs text-muted-foreground">{formatUsd(entry.value.usd)}</span>
               </td>
             </tr>
           ))}
@@ -351,7 +394,15 @@ function EntryRows({ entries, base, deleted }: { entries: FinanceEntry[]; base: 
   );
 }
 
-function RateDialog({ open, rate, onClose }: { open: boolean; rate: number | null; onClose: () => void }) {
+function RateDialog({
+  open,
+  rate,
+  onClose,
+}: {
+  open: boolean;
+  rate: number | null;
+  onClose: () => void;
+}) {
   const fetcher = useFetcher<typeof action>();
   const isSaving = fetcher.state !== "idle";
   useEffect(() => {
@@ -368,17 +419,23 @@ function RateDialog({ open, rate, onClose }: { open: boolean; rate: number | nul
           <DialogHeader>
             <DialogTitle>Exchange rate for new entries</DialogTitle>
             <DialogDescription>
-              New entries start with this rate. Entries already saved keep their own, so their totals
-              don't move.
+              New entries start with this rate. Entries already saved keep their own, so their
+              totals don't move.
             </DialogDescription>
           </DialogHeader>
           <input type="hidden" name="intent" value="set-rate" />
           <div className="space-y-2">
             <Label htmlFor="default-rate">BDT per USD</Label>
-            <Input id="default-rate" name="defaultRate" inputMode="decimal" required defaultValue={rate ?? ""} />
+            <Input
+              id="default-rate"
+              name="defaultRate"
+              inputMode="decimal"
+              required
+              defaultValue={rate ?? ""}
+            />
           </div>
           {fetcher.data && !fetcher.data.ok && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-danger-ink">
               {fetcher.data.error}
             </p>
           )}

@@ -78,7 +78,7 @@ export default function AdminAuditLog({ loaderData }: Route.ComponentProps) {
         />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {entries.length === 0 ? (
           <EmptyState
             icon={History}
@@ -89,50 +89,50 @@ export default function AdminAuditLog({ loaderData }: Route.ComponentProps) {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="border-white/10 hover:bg-transparent">
-                  <TableHead className="text-white/60">When</TableHead>
-                  <TableHead className="text-white/60">Actor</TableHead>
-                  <TableHead className="text-white/60">Action</TableHead>
-                  <TableHead className="text-white/60">Entity</TableHead>
-                  <TableHead className="text-white/60">Details</TableHead>
-                  <TableHead className="text-white/60 text-right">Actions</TableHead>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className="text-ink-secondary">When</TableHead>
+                  <TableHead className="text-ink-secondary">Actor</TableHead>
+                  <TableHead className="text-ink-secondary">Action</TableHead>
+                  <TableHead className="text-ink-secondary">Entity</TableHead>
+                  <TableHead className="text-ink-secondary">Details</TableHead>
+                  <TableHead className="text-ink-secondary text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 && (
-                  <TableRow className="border-white/10">
-                    <TableCell colSpan={6} className="text-white/40 py-8 text-center">
+                  <TableRow className="border-border">
+                    <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
                       No entries match "{query}".
                     </TableCell>
                   </TableRow>
                 )}
                 {filtered.map((entry) => (
-                  <TableRow key={entry._id} className="border-white/10">
-                    <TableCell className="text-white/50 whitespace-nowrap">
+                  <TableRow key={entry._id} className="border-border">
+                    <TableCell mobileLabel="When" className="text-muted-foreground whitespace-nowrap">
                       <LocalTime value={entry.at} withTime />
                     </TableCell>
-                    <TableCell className="text-white whitespace-nowrap">{actorName(entry)}</TableCell>
-                    <TableCell className="whitespace-nowrap">
+                    <TableCell mobileLabel="Actor" detail className="text-foreground whitespace-nowrap">{actorName(entry)}</TableCell>
+                    <TableCell mobileLabel="Action" className="whitespace-nowrap">
                       <Link
                         to={`/cpadmin/audit-log/${entry._id}`}
-                        className="text-white/80 hover:text-primary-bright transition-colors"
+                        className="text-ink-secondary hover:text-primary-bright transition-colors"
                       >
                         {actionLabel(entry.action)}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-white/50 whitespace-nowrap">
-                      {entry.entityType} · <span className="text-white/30">{entry.entityId.slice(-8)}</span>
+                    <TableCell mobileLabel="Entity" detail className="text-muted-foreground whitespace-nowrap">
+                      {entry.entityType} · <span className="text-muted-foreground">{entry.entityId.slice(-8)}</span>
                     </TableCell>
-                    <TableCell className="text-white/40 text-xs max-w-md">
+                    <TableCell mobileLabel="Details" detail className="text-muted-foreground text-xs max-w-md">
                       {metaSummary(entry.meta) ?? "—"}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Link to={`/cpadmin/audit-log/${entry._id}`}>
-                        <Button variant="ghost" size="sm">
+                    <TableCell mobileLabel="Actions" className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link to={`/cpadmin/audit-log/${entry._id}`}>
                           <Eye className="size-3.5" />
                           View
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}

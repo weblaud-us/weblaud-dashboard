@@ -128,7 +128,7 @@ export default function AdminEstimateSubmissions({
         />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {result.items.length === 0 ? (
           <EmptyState
             icon={Calculator}
@@ -142,25 +142,25 @@ export default function AdminEstimateSubmissions({
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">From</TableHead>
-                <TableHead className="text-white/60">Contact</TableHead>
-                <TableHead className="text-white/60">Scope</TableHead>
-                <TableHead className="text-white/60">Estimate</TableHead>
-                <TableHead className="text-white/60">Source</TableHead>
-                <TableHead className="text-white/60">Received</TableHead>
-                <TableHead className="text-white/60">Pipeline</TableHead>
-                <TableHead className="text-white/60 text-right">
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">From</TableHead>
+                <TableHead className="text-ink-secondary">Contact</TableHead>
+                <TableHead className="text-ink-secondary">Scope</TableHead>
+                <TableHead className="text-ink-secondary">Estimate</TableHead>
+                <TableHead className="text-ink-secondary">Source</TableHead>
+                <TableHead className="text-ink-secondary">Received</TableHead>
+                <TableHead className="text-ink-secondary">Pipeline</TableHead>
+                <TableHead className="text-ink-secondary text-right">
                   Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
+                <TableRow className="border-border">
                   <TableCell
                     colSpan={8}
-                    className="text-white/40 py-8 text-center"
+                    className="text-muted-foreground py-8 text-center"
                   >
                     No estimates match "{query}".
                   </TableCell>
@@ -170,27 +170,27 @@ export default function AdminEstimateSubmissions({
                 <TableRow
                   key={lead._id}
                   className={
-                    "border-white/10 " +
-                    (lead.status === "new" ? "bg-[#0A84FF]/[0.04]" : "")
+                    "border-border " +
+                    (lead.status === "new" ? "bg-primary/[0.04]" : "")
                   }
                 >
-                  <TableCell>
+                  <TableCell mobileLabel="From">
                     <Link
                       to={`/cpadmin/estimate-submissions/${lead._id}`}
-                      className="text-white font-medium hover:text-primary-bright transition-colors"
+                      className="text-foreground font-medium hover:text-primary-bright transition-colors"
                     >
                       {lead.name}
                     </Link>
                     {lead.company && (
-                      <div className="text-white/40 text-xs">{lead.company}</div>
+                      <div className="text-muted-foreground text-xs">{lead.company}</div>
                     )}
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Contact" detail className="text-muted-foreground">
                     <div>{lead.email}</div>
                     {lead.phone && <div>{lead.phone}</div>}
                   </TableCell>
-                  <TableCell className="text-white/50 max-w-xs whitespace-normal">
-                    <div className="text-white/70">
+                  <TableCell mobileLabel="Scope" detail className="text-muted-foreground max-w-xs whitespace-normal">
+                    <div className="text-ink-secondary">
                       {lead.selection.projectTypeTitle}
                     </div>
                     <div className="text-xs">
@@ -201,18 +201,18 @@ export default function AdminEstimateSubmissions({
                         }`}
                     </div>
                     {lead.selection.featureTitles.length > 0 && (
-                      <div className="text-xs text-white/35 mt-1">
+                      <div className="text-xs text-muted-foreground mt-1">
                         {lead.selection.featureTitles.join(", ")}
                       </div>
                     )}
                     {lead.notes && (
-                      <div className="text-xs text-white/35 mt-1 italic">
+                      <div className="text-xs text-muted-foreground mt-1 italic">
                         “{lead.notes}”
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="text-white/50 whitespace-nowrap">
-                    <div className="text-white/70">
+                  <TableCell mobileLabel="Estimate" className="text-muted-foreground whitespace-nowrap">
+                    <div className="text-ink-secondary">
                       {formatCurrency(lead.result.costMin)} –{" "}
                       {formatCurrency(lead.result.costMax)}
                     </div>
@@ -220,10 +220,10 @@ export default function AdminEstimateSubmissions({
                       {lead.result.totalWeeks} sprint weeks
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Source" detail>
                     <LeadSource lead={lead} />
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Received" className="text-muted-foreground">
                     <div><LocalTime value={lead.createdAt} /></div>
                     <Badge
                       className="mt-1"
@@ -232,16 +232,16 @@ export default function AdminEstimateSubmissions({
                       {lead.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Pipeline" detail>
                     <LeadPipelineSummary lead={lead} />
                   </TableCell>
-                  <TableCell className="text-right space-x-2 space-y-2">
-                    <Link to={`/cpadmin/estimate-submissions/${lead._id}`}>
-                      <Button variant="ghost" size="sm">
+                  <TableCell mobileLabel="Actions" className="text-right space-x-2 space-y-2">
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to={`/cpadmin/estimate-submissions/${lead._id}`}>
                         <Eye className="size-3.5" />
                         View
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                     <LeadPipelineActions
                       lead={lead}
                       leadId={lead._id}

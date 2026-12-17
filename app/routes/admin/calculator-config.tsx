@@ -195,7 +195,7 @@ function Field({
 }) {
   return (
     <div className={`space-y-1.5 ${className ?? ""}`}>
-      <Label htmlFor={id} className="text-xs text-white/50">
+      <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>
       {children}
@@ -221,7 +221,7 @@ function RateOptionRows({
         return (
         <div
           key={key}
-          className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-white/10 pt-4 first:border-0 first:pt-0"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-border pt-4 first:border-0 first:pt-0"
         >
           <Field id={field("id")} label="ID">
             <Input
@@ -308,7 +308,7 @@ function TimelineSpeedRows({ items }: { items: TimelineSpeed[] }) {
         return (
         <div
           key={key}
-          className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-white/10 pt-4 first:border-0 first:pt-0"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-border pt-4 first:border-0 first:pt-0"
         >
           <Field id={field("id")} label="ID">
             <Input
@@ -401,24 +401,24 @@ export default function AdminCalculatorConfig({
       <Form method="post" className="space-y-8">
         <Card>
           <CardHeader>
-            <CardTitle className="text-white">Pricing</CardTitle>
+            <CardTitle className="text-foreground">Pricing</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="baseCost" className="text-xs text-white/50">Base cost ($)</Label>
+                <Label htmlFor="baseCost" className="text-xs text-muted-foreground">Base cost ($)</Label>
                 <Input
                   id="baseCost"
                   name="baseCost"
                   type="number"
                   defaultValue={config.baseCost}
                 />
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-muted-foreground">
                   Every multiplier is applied to this figure.
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="rangeSpreadPct" className="text-xs text-white/50">Range spread</Label>
+                <Label htmlFor="rangeSpreadPct" className="text-xs text-muted-foreground">Range spread</Label>
                 <Input
                   id="rangeSpreadPct"
                   name="rangeSpreadPct"
@@ -426,19 +426,19 @@ export default function AdminCalculatorConfig({
                   step="0.01"
                   defaultValue={config.rangeSpreadPct}
                 />
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-muted-foreground">
                   0.28 quotes a range 28% above the low end.
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="roundToNearest" className="text-xs text-white/50">Round to nearest ($)</Label>
+                <Label htmlFor="roundToNearest" className="text-xs text-muted-foreground">Round to nearest ($)</Label>
                 <Input
                   id="roundToNearest"
                   name="roundToNearest"
                   type="number"
                   defaultValue={config.roundToNearest}
                 />
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-muted-foreground">
                   Both ends snap to this increment.
                 </p>
               </div>
@@ -448,7 +448,7 @@ export default function AdminCalculatorConfig({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-white">Project Types</CardTitle>
+            <CardTitle className="text-foreground">Project Types</CardTitle>
           </CardHeader>
           <CardContent>
             <RateOptionRows prefix="projectTypes" items={config.projectTypes} />
@@ -457,7 +457,7 @@ export default function AdminCalculatorConfig({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-white">Features</CardTitle>
+            <CardTitle className="text-foreground">Features</CardTitle>
           </CardHeader>
           <CardContent>
             <RateOptionRows prefix="features" items={config.features} />
@@ -466,7 +466,7 @@ export default function AdminCalculatorConfig({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-white">Timeline Speeds</CardTitle>
+            <CardTitle className="text-foreground">Timeline Speeds</CardTitle>
           </CardHeader>
           <CardContent>
             <TimelineSpeedRows items={config.timelineSpeeds} />
@@ -474,10 +474,10 @@ export default function AdminCalculatorConfig({
         </Card>
 
         {actionData?.error && (
-          <p className="text-red-400 text-sm">{actionData.error}</p>
+          <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>
         )}
         {actionData?.ok && (
-          <p className="text-green-400 text-sm">Saved.</p>
+          <p className="text-success-ink text-sm">Saved.</p>
         )}
 
         <Button type="submit" disabled={isSubmitting}>

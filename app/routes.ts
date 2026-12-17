@@ -1,4 +1,4 @@
-import { type RouteConfig, index, route } from "@react-router/dev/routes";
+import { type RouteConfig, index, route, layout } from "@react-router/dev/routes";
 
 /**
  * The company's books, mounted under both /cpadmin and /portal so that admins
@@ -17,6 +17,24 @@ function financeRoutes(area: "admin" | "portal") {
   ]);
 }
 
+function workRoutes(area: string) {
+  const id = (suffix: string) => ({ id: area + "-work-" + suffix });
+  return layout("routes/work/layout.tsx", id("layout"), [
+    route("reviews","routes/work/reviews.tsx",id("reviews")),
+    route("calendar","routes/work/calendar.tsx",id("calendar")),
+    route("leave","routes/work/leave.tsx",id("leave")),
+    route("employment-documents","routes/work/documents.tsx",id("documents")),
+    route("employment-documents/:id/download","routes/work/document-download.ts",id("document-download")),
+    route("timesheet", "routes/work/timesheet.tsx", id("0")),
+    route("payslips", "routes/work/payslips.tsx", id("1")),
+    route("payslips/:month/pdf", "routes/work/payslip-pdf.ts", id("payslip-pdf")),
+    route("payslips/:month", "routes/work/payslip.tsx", id("2")),
+    route("team-hours", "routes/work/team-hours.tsx", id("3")),
+    route("team-hours/:userId", "routes/work/team-member.tsx", id("4")),
+    route("payroll", "routes/work/payroll.tsx", id("5")),
+    route("payroll/settings", "routes/work/settings.tsx", id("6")),
+  ]);
+}
 export default [
   // The Weblaud dashboard: the admin panel (/cpadmin) and the client portal
   // (/portal), plus the emailed-link pages (/sign, /email-preferences). The
@@ -28,6 +46,13 @@ export default [
   route("cpadmin/login", "routes/admin/login.tsx"),
   route("cpadmin", "routes/admin/layout.tsx", [
     index("routes/admin/dashboard.tsx"),
+    route("support","routes/admin/support.tsx"),
+    route("client-projects/:id/delivery","routes/portal/delivery.tsx",{id:"admin-delivery"}),
+    route("today", "routes/today.tsx", { id: "admin-today" }),
+    route("client-projects/:id/onboarding", "routes/onboarding.tsx", {id:"admin-onboarding"}),
+    route("client-projects/:id/questions", "routes/portal/projects.$id.requests.tsx", {id:"admin-project-questions"}),
+    route("client-projects/:id/updates", "routes/portal/projects.$id.updates.tsx", {id:"admin-project-updates"}),
+    route("client-projects/:id/tasks", "routes/portal/projects.$id.tasks.tsx", {id:"admin-project-tasks"}),
     route("projects", "routes/admin/projects/index.tsx"),
     route("projects/new", "routes/admin/projects/new.tsx"),
     route("projects/:id", "routes/admin/projects/$id.tsx"),
@@ -87,6 +112,7 @@ export default [
     route("audit-log/:id", "routes/admin/audit-log.$id.tsx"),
     route("settings", "routes/admin/settings.tsx"),
     financeRoutes("admin"),
+    workRoutes("admin"),
     // Not in the nav: a deliberate-error button to confirm Sentry works. See LOCAL_TESTING.md.
     route("sentry-test", "routes/admin/sentry-test.tsx"),
   ]),
@@ -107,8 +133,13 @@ export default [
   route("portal/forgot-password", "routes/portal/forgot-password.tsx"),
   route("portal", "routes/portal/layout.tsx", [
     index("routes/portal/dashboard.tsx"),
+    route("home", "routes/portal/home.tsx"),
+    route("projects", "routes/portal/dashboard.tsx", { id: "portal-project-list" }),
+    route("today", "routes/today.tsx", {id:"portal-today"}),
+    route("projects/:id/onboarding", "routes/onboarding.tsx", {id:"portal-onboarding"}),
     route("review-queue", "routes/portal/review-queue.tsx"),
     route("billing", "routes/portal/billing.tsx"),
+    route("invoices/:id/history","routes/portal/payment-history.tsx"),
     // Every contract, quotation, NDA and proposal on the account — including
     // org-level ones that belong to no project. See portalDocumentsLink().
     route("documents", "routes/portal/documents.tsx"),
@@ -116,6 +147,7 @@ export default [
     // A client org's own people — client admins invite and manage; see portal-team.controller.ts.
     route("team", "routes/portal/team.tsx"),
     financeRoutes("portal"),
+    workRoutes("portal"),
     // Eight top-level tabs (Overview, Work, Updates, Discussion, Activity,
     // Files, Decisions, Billing) plus Time and Manage for staff; tabs with
     // sub-pages are layout routes. Every page reads the parent's
@@ -132,6 +164,8 @@ export default [
       ]),
       route("updates", "routes/portal/projects.$id.updates.tsx"),
       route("discussion", "routes/portal/projects.$id.discussion.tsx"),
+      route("messages", "routes/portal/project-messages.tsx"),
+      route("delivery","routes/portal/delivery.tsx"),
       route("activity", "routes/portal/projects.$id.activity.tsx"),
       route("files", "routes/portal/projects.$id.files.tsx"),
       route("decisions", "routes/portal/projects.$id.decisions.tsx", [
@@ -153,9 +187,13 @@ export default [
   // in the database and in emails already sent point here — never remove.
   // (No "discussion": its old URL is the current URL — see LEGACY_SECTIONS.)
   ...(["tasks", "approvals", "change-requests", "requests", "invoices", "contract"] as const).map(
-    (old) => route(`portal/projects/:id/${old}`, "routes/portal/projects.$id.legacy.ts", { id: `portal-legacy-${old}` }),
+    (old) =>
+      route(`portal/projects/:id/${old}`, "routes/portal/projects.$id.legacy.ts", {
+        id: `portal-legacy-${old}`,
+      }),
   ),
   // Outside the portal layout: resource routes with no component.
+  route("portal/invoices/:id/payments/:paymentId/receipt", "routes/portal/payment-receipt.ts"),
   route("portal/invoices/:id/pdf", "routes/portal/invoices.$id.pdf.ts"),
   route("portal/finance/export", "routes/finance/export.ts", { id: "portal-finance-export" }),
   // Public — the "Pay by card" link on an invoice PDF. The token is the only
@@ -168,6 +206,7 @@ export default [
   route("portal/notifications/count", "routes/portal/notifications.count.ts"),
   route("portal/notifications/chrome", "routes/portal/notifications.chrome.ts"),
   route("portal/push", "routes/portal/push.ts"),
+  route("cpadmin/files/:id/download","routes/portal/files.$id.download.ts",{id:"admin-delivery-file"}),
   route("portal/files/:id/download", "routes/portal/files.$id.download.ts"),
   // Redirect-only routes for links in notification emails. Invoices and
   // contracts have no standalone portal page (they live on a project's tabs),

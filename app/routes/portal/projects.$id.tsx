@@ -1,7 +1,20 @@
-import { Link, NavLink, Outlet, type ShouldRevalidateFunctionArgs } from "react-router";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  type ShouldRevalidateFunctionArgs,
+} from "react-router";
 import type { Route } from "./+types/projects.$id";
 import { ApiError, apiFetch, resolveMediaUrl } from "~/lib/api.server";
-import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "~/components/ui/dropdown-menu";
+import { portalHomeEnabled, callPortalApi, requirePortalUser } from "~/lib/portal.server";
 import type {
   ClientProject,
   Organization,
@@ -13,7 +26,9 @@ import type {
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import {
+  LifeBuoy,
   ArrowLeft,
+  ChevronDown,
   Clock,
   FolderOpen,
   History,
@@ -49,9 +64,7 @@ export interface ProjectWorkspaceContext {
 
 /** Resolves projectManager/team avatar paths server-side, mirroring admin/team.tsx's loader. */
 function withResolvedAvatars(staff: ProjectStaffRef): ProjectStaffRef {
-  return staff.avatar
-    ? { ...staff, avatar: resolveMediaUrl(staff.avatar) }
-    : staff;
+  return staff.avatar ? { ...staff, avatar: resolveMediaUrl(staff.avatar) } : staff;
 }
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -91,6 +104,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 
   return {
     user,
+    clientHome: user.role === "user" && portalHomeEnabled(user),
     isPm,
     isStaffOnProject,
     attention,
@@ -166,6 +180,8 @@ const TAB_DEFS: {
     icon: MessagesSquare,
     badge: "updates",
   },
+  { path: "/delivery", label: "Handover & support", icon: LifeBuoy },
+  { path: "/messages", label: "Messages", icon: MessagesSquare },
   { path: "/discussion", label: "Discussion", icon: MessageCircle },
   { path: "/activity", label: "Activity", icon: History },
   { path: "/files", label: "Files", icon: FolderOpen, badge: "files" },
@@ -192,105 +208,163 @@ function projectTabs(
   }));
 }
 
-/**
- * Eight tabs for clients, up to ten for staff. Below the sm breakpoint they
- * wrap into a 4-column grid (two-to-three rows), so nothing scrolls sideways
- * at 360 px; from sm up they're a single underlined row.
- */
-function ProjectTabs({ tabs }: { tabs: ProjectTab[] }) {
+function ProjectTabs({ tabs, clientHome }: { tabs: ProjectTab[]; clientHome: boolean }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const current = tabs.find(
+    (tab) => pathname === tab.to || (!tab.end && pathname.startsWith(tab.to + "/")),
+  );
+  if (clientHome) {
+    const primary = ["Overview", "Decisions", "Files", "Updates"];
+    const extra = tabs.filter((tab) => !primary.includes(tab.label));
+    const moreActive = current && extra.includes(current);
+    return (
+      <nav
+        aria-label="Project sections"
+        className="mb-6 flex items-center border-b gap-0.5 @[500px]:gap-3"
+      >
+        {primary
+          .map((label) => tabs.find((tab) => tab.label === label)!)
+          .map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              end={tab.end}
+              className={({ isActive }) =>
+                cn(
+                  "relative inline-flex min-h-12 flex-1 flex-col items-center justify-center gap-1 border-b-2 -mb-px text-[11px] font-medium @[500px]:flex-none @[500px]:flex-row @[500px]:px-2 @[500px]:text-sm",
+                  isActive
+                    ? "text-primary border-primary"
+                    : "text-muted-foreground border-transparent hover:text-foreground",
+                )
+              }
+            >
+              <tab.icon size={16} aria-hidden />
+              {tab.label}
+              {tab.count > 0 && (
+                <span className="absolute right-0 top-0 @[500px]:static dash-count">
+                  {tab.count}
+                  <span className="sr-only"> waiting</span>
+                </span>
+              )}
+            </NavLink>
+          ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={cn(
+              "inline-flex flex-1 flex-col justify-center items-center min-h-12 gap-1 border-b-2 -mb-px text-[11px] font-medium @[500px]:flex-none @[500px]:flex-row-reverse @[500px]:px-2 @[500px]:text-sm",
+              moreActive
+                ? "text-primary border-primary"
+                : "text-muted-foreground border-transparent",
+            )}
+            aria-label={
+              moreActive
+                ? "More project sections, current section " + current.label
+                : "More project sections"
+            }
+          >
+            <ChevronDown size={16} aria-hidden />
+            More
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {extra.map((tab) => (
+              <DropdownMenuItem key={tab.to} asChild>
+                <NavLink className="min-h-11 gap-2 aria-[current=page]:text-primary" to={tab.to}>
+                  <tab.icon size={16} />
+                  {tab.label}
+                  {tab.count > 0 && <span className="dash-count">{tab.count}</span>}
+                </NavLink>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </nav>
+    );
+  }
   return (
-    <nav
-      aria-label="Project sections"
-      className={cn(
-        "mb-6 grid gap-1 sm:flex sm:gap-1 sm:border-b sm:border-white/10",
-        tabs.length > 8
-          ? "grid-cols-4"
-          : tabs.length > 5
-            ? "grid-cols-3"
-            : "grid-cols-2",
-      )}
-    >
-      {tabs.map((tab) => (
-        <NavLink
-          key={tab.to}
-          to={tab.to}
-          end={tab.end}
-          className={({ isActive }) =>
-            cn(
-              "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-1.5 py-2 text-xs font-medium transition-colors",
-              "sm:justify-start sm:rounded-none sm:border-b-2 sm:-mb-px sm:px-3.5 sm:py-2.5 sm:text-sm sm:whitespace-nowrap",
-              isActive
-                ? "bg-[#0A84FF]/15 text-white sm:bg-transparent sm:border-[#0A84FF]"
-                : "bg-white/[0.03] text-white/55 hover:text-white/80 sm:bg-transparent sm:border-transparent",
-            )
-          }
+    <nav aria-label="Project sections" className="mb-6">
+      <label className="grid gap-1.5 text-sm font-medium @[960px]:hidden">
+        Project section
+        <select
+          className="w-full rounded-lg border bg-card px-3 py-2.5"
+          value={current?.to ?? tabs[0].to}
+          onChange={(event) => navigate(event.target.value)}
         >
-          <tab.icon
-            className="hidden sm:block size-4 shrink-0 opacity-70"
-            aria-hidden="true"
-          />
-          <span className="truncate">{tab.label}</span>
-          {tab.count > 0 && (
-            <span className="shrink-0 rounded-full bg-[#0A84FF] px-1.5 text-[10px] font-semibold leading-4 text-white">
-              <span aria-hidden="true">{tab.count > 9 ? "9+" : tab.count}</span>
-              <span className="sr-only"> ({tab.count} waiting on you)</span>
-            </span>
-          )}
-        </NavLink>
-      ))}
+          {tabs.map((tab) => (
+            <option key={tab.to} value={tab.to}>
+              {tab.label}
+              {tab.count ? ` (${tab.count})` : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="hidden @[960px]:flex flex-wrap gap-1 border-b">
+        {tabs.map((tab) => (
+          <NavLink
+            key={tab.to}
+            to={tab.to}
+            end={tab.end}
+            className={({ isActive }) =>
+              cn(
+                "inline-flex items-center gap-1.5 px-2.5 min-h-11 border-b-2 -mb-px text-[13px] font-medium",
+                isActive
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )
+            }
+          >
+            <tab.icon size={16} aria-hidden />
+            {tab.label}
+            {tab.count > 0 && (
+              <span className="dash-count">
+                {tab.count}
+                <span className="sr-only"> waiting</span>
+              </span>
+            )}
+          </NavLink>
+        ))}
+      </div>
     </nav>
   );
 }
 
-export default function PortalProjectLayout({
-  loaderData,
-  params,
-}: Route.ComponentProps) {
+export default function PortalProjectLayout({ loaderData, params }: Route.ComponentProps) {
   const { project, isPm, isStaffOnProject, attention } = loaderData;
   const org = project.organization as Organization;
+  const viewer = loaderData.user.role === "user" && loaderData.user.orgRole !== "client_admin";
   const tabs = projectTabs(
     params.id,
     { isPm, isStaffOnProject },
-    attention?.counts,
+    viewer ? undefined : attention?.counts,
   );
 
   return (
     <div>
       <Link
-        to="/portal"
-        className="inline-flex items-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors mb-2"
+        to={loaderData.clientHome ? "/portal/projects" : "/portal"}
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
       >
         <ArrowLeft className="size-3.5" />
-        Back
+        All projects
       </Link>
 
       <div className="flex items-start justify-between gap-4 mb-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-white tracking-tight">
-            {project.name}
-          </h1>
-          {org?.name && (
-            <p className="text-sm text-white/50 mt-1">{org.name}</p>
-          )}
+          <h1 className="text-2xl font-semibold text-foreground tracking-tight">{project.name}</h1>
+          {org?.name && <p className="text-sm text-muted-foreground mt-1">{org.name}</p>}
         </div>
-        <Badge variant={STATUS_VARIANT[project.status]}>
-          {STATUS_LABEL[project.status]}
-        </Badge>
+        <Badge variant={STATUS_VARIANT[project.status]}>{STATUS_LABEL[project.status]}</Badge>
       </div>
 
       <div className="mb-6">
-        <div className="flex items-center justify-between text-xs text-white/50 mb-1.5">
+        <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
           <span>Overall progress</span>
           <span>{project.progress}%</span>
         </div>
-        <Progress
-          value={project.progress}
-          className="h-2"
-          aria-label="Overall progress"
-        />
+        <Progress value={project.progress} className="h-2" aria-label="Overall progress" />
       </div>
 
-      <ProjectTabs tabs={tabs} />
+      <ProjectTabs tabs={tabs} clientHome={loaderData.clientHome} />
 
       <Outlet context={loaderData satisfies ProjectWorkspaceContext} />
     </div>

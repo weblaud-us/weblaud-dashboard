@@ -30,10 +30,12 @@ export function MoneyText({
   stacked?: boolean;
 }) {
   return (
-    <span className={cn("tabular-nums", stacked ? "flex flex-col" : "whitespace-nowrap", className)}>
-      <span className="text-white/90">{formatBdt(value.bdt, { exact })}</span>
+    <span
+      className={cn("tabular-nums", stacked ? "flex flex-col" : "whitespace-nowrap", className)}
+    >
+      <span className="text-foreground">{formatBdt(value.bdt, { exact })}</span>
       {!stacked && " "}
-      <span className="text-xs text-white/45">{formatUsd(value.usd)}</span>
+      <span className="text-xs text-muted-foreground">{formatUsd(value.usd)}</span>
     </span>
   );
 }
@@ -49,13 +51,11 @@ export function Figure({
   detail?: ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-white/10 bg-card-bg p-4 min-w-0">
-      <p className="text-xs text-white/50">{label}</p>
-      <p className="mt-2 text-xl font-semibold text-white tracking-tight">
-        {formatBdt(value.bdt)}
-      </p>
-      <p className="text-sm text-white/50">{formatUsd(value.usd)}</p>
-      {detail && <div className="mt-2 text-xs text-white/40 leading-relaxed">{detail}</div>}
+    <div className="rounded-xl border border-border bg-card shadow-surface p-4 min-w-0">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-2 text-xl font-semibold text-foreground tracking-tight">{formatBdt(value.bdt)}</p>
+      <p className="text-sm text-muted-foreground">{formatUsd(value.usd)}</p>
+      {detail && <div className="mt-2 text-xs text-muted-foreground leading-relaxed">{detail}</div>}
     </div>
   );
 }
@@ -74,12 +74,16 @@ export function ChartPanel({
 }) {
   const [asTable, setAsTable] = useState(false);
   return (
-    <section className="rounded-xl border border-white/10 bg-card-bg p-4 sm:p-5 min-w-0">
+    <section className="rounded-xl border border-border bg-card shadow-surface p-4 sm:p-5 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h2 className="text-sm font-medium text-white">{title}</h2>
-        <div className="flex items-center gap-3">
-          {meta && <div className="text-xs text-white/50">{meta}</div>}
-          <div className="inline-flex rounded-md border border-white/10 p-0.5 text-xs" role="group" aria-label={`Show ${title} as`}>
+        <h2 className="text-sm font-medium text-foreground">{title}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          {meta && <div className="text-xs text-muted-foreground">{meta}</div>}
+          <div
+            className="inline-flex rounded-md border border-border p-0.5 text-xs"
+            role="group"
+            aria-label={`Show ${title} as`}
+          >
             {(["Chart", "Table"] as const).map((label) => {
               const active = (label === "Table") === asTable;
               return (
@@ -89,8 +93,8 @@ export function ChartPanel({
                   aria-pressed={active}
                   onClick={() => setAsTable(label === "Table")}
                   className={cn(
-                    "rounded px-2 py-0.5 transition-colors",
-                    active ? "bg-white/10 text-white" : "text-white/50 hover:text-white/80",
+                    "rounded px-3 min-h-11 sm:min-h-8 transition-colors",
+                    active ? "bg-muted text-foreground" : "text-muted-foreground hover:text-ink-secondary",
                   )}
                 >
                   {label}
@@ -106,29 +110,24 @@ export function ChartPanel({
 }
 
 /** Shown instead of Finance to anyone without access. */
-export function NoFinanceAccess({ isAdminArea, message }: { isAdminArea: boolean; message?: string }) {
+export function NoFinanceAccess({
+  isAdminArea,
+  message,
+}: {
+  isAdminArea: boolean;
+  message?: string;
+}) {
   return (
-    <div className="mx-auto max-w-lg rounded-xl border border-white/10 bg-card-bg p-6 text-center">
-      <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-white/5">
-        <Lock className="size-5 text-white/50" />
+    <div className="mx-auto max-w-lg rounded-xl border border-border bg-card shadow-surface p-6 text-center">
+      <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-muted">
+        <Lock className="size-5 text-muted-foreground" />
       </div>
-      <h1 className="mt-4 text-lg font-semibold text-white">You don't have access to Finance</h1>
-      <p className="mt-2 text-sm text-white/55 leading-relaxed">
+      <h1 className="mt-4 text-lg font-semibold text-foreground">You don't have access to Finance</h1>
+      <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
         {message && message !== "You don't have access to Finance." ? `${message} ` : ""}
-        Finance is open only to the people an admin has given access to, admins included.
+        Only company partners can open Finance. Contact a partner admin if your access needs
+        updating.
       </p>
-      {isAdminArea ? (
-        <p className="mt-3 text-sm text-white/55 leading-relaxed">
-          To give yourself or someone else access, open{" "}
-          <Link to="/cpadmin/people" className="text-primary-bright hover:underline">
-            People
-          </Link>
-          , choose <span className="text-white/80">Edit</span> on a staff member and set{" "}
-          <span className="text-white/80">Finance access</span>.
-        </p>
-      ) : (
-        <p className="mt-3 text-sm text-white/55">Ask an admin if you need it.</p>
-      )}
     </div>
   );
 }

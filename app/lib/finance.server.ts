@@ -1,3 +1,4 @@
+import { mayUseCompany } from "./work";
 import { data } from "react-router";
 import { ApiError, apiFetch, apiFetchRaw } from "./api.server";
 import { callAdminApi, requireAdminUser } from "./session.server";
@@ -12,8 +13,7 @@ import type { PortalUser } from "./types";
  * that admins and staff each use the sign-in they already have. These helpers
  * pick the right one from the URL.
  */
-const isAdminArea = (request: Request) =>
-  requestPageUrl(request).pathname.startsWith("/cpadmin");
+const isAdminArea = (request: Request) => requestPageUrl(request).pathname.startsWith("/cpadmin");
 
 function call<T>(request: Request, fn: (accessToken: string) => Promise<T>): Promise<T> {
   return isAdminArea(request) ? callAdminApi(request, fn) : callPortalApi(request, fn);
@@ -26,9 +26,7 @@ export async function requireFinanceUser(
   const user = isAdminArea(request)
     ? await requireAdminUser(request)
     : await requirePortalUser(request);
-  // Clients can never have access, whatever their record says; the API agrees.
-  const isStaff = user.role === "admin" || user.role === "manager";
-  return { user, access: isStaff ? (user.financeAccess ?? "none") : "none" };
+  return { user, access: mayUseCompany(user) ? "edit" : "none" };
 }
 
 /**
@@ -70,14 +68,22 @@ export type WriteResult<T> = { ok: true; saved: T } | { ok: false; error: string
  * it as a GET and the save silently never happens. So here the call is made
  * once more with the new cookie, and the cookie goes out on the answer.
  */
-export async function writeFinance<T = unknown>(
+export function writeFinance<T = unknown>(
   request: Request,
   method: "POST" | "PATCH",
   path: string,
   body: unknown,
+) {
+  return writeArea<T>(request, method, "/finance" + path, body);
+}
+export async function writeArea<T = unknown>(
+  request: Request,
+  method: "POST" | "PATCH" | "PUT" | "DELETE",
+  path: string,
+  body: unknown,
 ): Promise<{ result: WriteResult<T>; headers: HeadersInit }> {
   const send = (req: Request) =>
-    call(req, (accessToken) => apiFetch<T>(`/finance${path}`, { method, accessToken, body }));
+    call(req, (accessToken) => apiFetch<T>(path, { method, accessToken, body }));
   let cookie: string | null = null;
   let result: WriteResult<T>;
   try {
@@ -90,7 +96,15 @@ export async function writeFinance<T = unknown>(
     }
   } catch (err) {
     if (err instanceof Response) throw err; // signed out: off to the login page
-    result = { ok: false, error: errorMessage(err) };
+    result = {
+      ok: false,
+      error:
+        err instanceof ApiError
+          ? err.status === 503
+            ? "Writes are paused. Try again later."
+            : errorMessage(err)
+          : "Could not confirm the result. Check the current record before retrying.",
+    };
   }
   return { result, headers: cookie ? { "Set-Cookie": cookie } : {} };
 }

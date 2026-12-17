@@ -18,7 +18,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return new Response(res.body, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename=document-${params.id}-signed.pdf`,
+      "Content-Disposition": `inline; filename=WebLaud-Signed-${params.id}.pdf`,
       "Cache-Control": "no-store",
     },
   });

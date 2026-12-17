@@ -7,8 +7,8 @@ import { ChartPanel, MoneyText } from "./shared";
  * dark card surface (#0e0e0e): blue for money in, orange for money out.
  * Labels and values stay in text colours; the colour is on the marks only.
  */
-const REVENUE = "bg-[#0a84ff]";
-const EXPENSES = "bg-[#d95926]";
+const REVENUE = "bg-report-revenue";
+const EXPENSES = "bg-report-cost";
 
 const width = (value: number, max: number) => (max > 0 ? `${(Math.max(value, 0) / max) * 100}%` : "0%");
 
@@ -30,9 +30,9 @@ function Swatch({ color, label }: { color: string; label: string }) {
 function TipLine({ label, value }: { label: string; value: Money }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-white/50">{label}</dt>
-      <dd className="tabular-nums text-right text-white/90">
-        {formatBdt(value.bdt)} <span className="text-white/45">{formatUsd(value.usd)}</span>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="tabular-nums text-right text-foreground">
+        {formatBdt(value.bdt)} <span className="text-muted-foreground">{formatUsd(value.usd)}</span>
       </dd>
     </div>
   );
@@ -56,12 +56,12 @@ export function MonthChart({ months }: { months: FinanceReport["months"] }) {
         <li
           key={row.month ?? "undated"}
           tabIndex={0}
-          className="group relative rounded-md px-2 py-1.5 outline-none hover:bg-white/[0.03] focus-visible:bg-white/[0.05] focus-visible:ring-1 focus-visible:ring-white/20"
+          className="group relative rounded-md px-2 py-1.5 outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-ring/50"
           aria-label={`${label(row.month)}: revenue ${formatBdt(row.revenue.bdt)}, expenses ${formatBdt(row.expenses.bdt)}, net ${formatBdt(row.net.bdt)}`}
         >
           <div className="flex items-baseline justify-between gap-3 text-xs">
-            <span className="text-white/70">{label(row.month)}</span>
-            <span className="tabular-nums text-white/55">
+            <span className="text-ink-secondary">{label(row.month)}</span>
+            <span className="tabular-nums text-muted-foreground">
               <span className="sr-only">Net </span>
               {signed(row.net.bdt)}
             </span>
@@ -70,8 +70,8 @@ export function MonthChart({ months }: { months: FinanceReport["months"] }) {
             <Bar value={row.revenue.bdt} max={max} color={REVENUE} />
             <Bar value={row.expenses.bdt} max={max} color={EXPENSES} />
           </div>
-          <dl className="pointer-events-none absolute right-2 bottom-full z-10 mb-1 hidden w-72 space-y-1 rounded-lg border border-white/10 bg-[#161616] p-3 text-xs shadow-xl group-hover:block group-focus-visible:block">
-            <p className="mb-1 font-medium text-white">{label(row.month)}</p>
+          <dl className="pointer-events-none absolute max-w-full right-0 bottom-full z-10 mb-1 hidden w-72 space-y-1 rounded-lg border border-border bg-popover p-3 text-xs shadow-xl group-hover:block group-focus:block">
+            <p className="mb-1 font-medium text-foreground">{label(row.month)}</p>
             <TipLine label="Revenue" value={row.revenue} />
             <TipLine label="Expenses" value={row.expenses} />
             <TipLine label="Net" value={row.net} />
@@ -81,7 +81,7 @@ export function MonthChart({ months }: { months: FinanceReport["months"] }) {
       ))}
     </ol>
     {undated && (
-      <p className="mt-3 border-t border-white/10 px-2 pt-3 text-xs text-white/50 leading-relaxed">
+      <p className="mt-3 border-t border-border px-2 pt-3 text-xs text-muted-foreground leading-relaxed">
         Not shown, because it has no date: revenue {formatBdt(undated.revenue.bdt)}, expenses{" "}
         {formatBdt(undated.expenses.bdt)}, taken out {formatBdt(undated.takenOut.bdt)}.
       </p>
@@ -92,7 +92,7 @@ export function MonthChart({ months }: { months: FinanceReport["months"] }) {
   const table = (
     <table className="w-full text-sm">
       <thead>
-        <tr className="border-b border-white/10 text-left text-xs text-white/50">
+        <tr className="border-b border-border text-left text-xs text-muted-foreground">
           <th className="py-2 pr-4 font-medium">Month</th>
           <th className="py-2 pr-4 font-medium text-right">Revenue</th>
           <th className="py-2 pr-4 font-medium text-right">Expenses</th>
@@ -102,8 +102,8 @@ export function MonthChart({ months }: { months: FinanceReport["months"] }) {
       </thead>
       <tbody>
         {months.map((row) => (
-          <tr key={row.month ?? "undated"} className="border-b border-white/5 last:border-0">
-            <td className="py-2 pr-4 text-white/70 whitespace-nowrap">{label(row.month)}</td>
+          <tr key={row.month ?? "undated"} className="border-b border-border last:border-0">
+            <td className="py-2 pr-4 text-ink-secondary whitespace-nowrap">{label(row.month)}</td>
             {[row.revenue, row.expenses, row.net, row.takenOut].map((value, i) => (
               <td key={i} className="py-2 pr-4 last:pr-0 text-right">
                 <MoneyText value={value} stacked />
@@ -125,7 +125,7 @@ export function MonthChart({ months }: { months: FinanceReport["months"] }) {
         </span>
       }
       chart={
-        months.length === 0 ? <p className="text-sm text-white/40">Nothing in this period yet.</p> : chart
+        months.length === 0 ? <p className="text-sm text-muted-foreground">Nothing in this period yet.</p> : chart
       }
       table={table}
     />
@@ -139,27 +139,27 @@ export function CategoryChart({ categories }: { categories: FinanceReport["categ
 
   const chart =
     categories.length === 0 ? (
-      <p className="text-sm text-white/40">No expenses in this period.</p>
+      <p className="text-sm text-muted-foreground">No expenses in this period.</p>
     ) : (
       <ol className="space-y-1">
         {categories.map((row) => (
           <li
             key={row.category}
             tabIndex={0}
-            className="group relative rounded-md px-2 py-1.5 outline-none hover:bg-white/[0.03] focus-visible:bg-white/[0.05] focus-visible:ring-1 focus-visible:ring-white/20"
+            className="group relative rounded-md px-2 py-1.5 outline-none hover:bg-muted focus-visible:bg-muted focus-visible:ring-1 focus-visible:ring-ring/50"
             aria-label={`${row.category}: ${formatBdt(row.total.bdt)}, ${formatUsd(row.total.usd)}, ${percent(row.share)} of expenses`}
           >
-            <dl className="pointer-events-none absolute right-2 bottom-full z-10 mb-1 hidden w-64 space-y-1 rounded-lg border border-white/10 bg-[#161616] p-3 text-xs shadow-xl group-hover:block group-focus-visible:block">
-              <p className="mb-1 font-medium text-white">{row.category}</p>
+            <dl className="pointer-events-none absolute max-w-full right-0 bottom-full z-10 mb-1 hidden w-64 space-y-1 rounded-lg border border-border bg-popover p-3 text-xs shadow-xl group-hover:block group-focus:block">
+              <p className="mb-1 font-medium text-foreground">{row.category}</p>
               <TipLine label="Spent" value={row.total} />
               <div className="flex justify-between gap-4">
-                <dt className="text-white/50">Share of expenses</dt>
-                <dd className="tabular-nums text-white/90">{percent(row.share)}</dd>
+                <dt className="text-muted-foreground">Share of expenses</dt>
+                <dd className="tabular-nums text-foreground">{percent(row.share)}</dd>
               </div>
             </dl>
             <div className="flex items-baseline justify-between gap-3 text-xs">
-              <span className="text-white/70 truncate">{row.category}</span>
-              <span className="tabular-nums text-white/80 shrink-0">{formatBdt(row.total.bdt)}</span>
+              <span className="text-ink-secondary truncate">{row.category}</span>
+              <span className="tabular-nums text-ink-secondary shrink-0">{formatBdt(row.total.bdt)}</span>
             </div>
             <div className="mt-1.5" aria-hidden>
               <Bar value={row.total.bdt} max={max} color={EXPENSES} />
@@ -172,7 +172,7 @@ export function CategoryChart({ categories }: { categories: FinanceReport["categ
   const table = (
     <table className="w-full text-sm">
       <thead>
-        <tr className="border-b border-white/10 text-left text-xs text-white/50">
+        <tr className="border-b border-border text-left text-xs text-muted-foreground">
           <th className="py-2 pr-4 font-medium">Category</th>
           <th className="py-2 pr-4 font-medium text-right">Spent</th>
           <th className="py-2 font-medium text-right">Share</th>
@@ -180,12 +180,12 @@ export function CategoryChart({ categories }: { categories: FinanceReport["categ
       </thead>
       <tbody>
         {categories.map((row) => (
-          <tr key={row.category} className="border-b border-white/5 last:border-0">
-            <td className="py-2 pr-4 text-white/70">{row.category}</td>
+          <tr key={row.category} className="border-b border-border last:border-0">
+            <td className="py-2 pr-4 text-ink-secondary">{row.category}</td>
             <td className="py-2 pr-4 text-right">
               <MoneyText value={row.total} stacked />
             </td>
-            <td className="py-2 text-right tabular-nums text-white/70">{percent(row.share)}</td>
+            <td className="py-2 text-right tabular-nums text-ink-secondary">{percent(row.share)}</td>
           </tr>
         ))}
       </tbody>

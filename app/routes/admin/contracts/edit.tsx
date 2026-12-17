@@ -89,7 +89,7 @@ export default function EditContract({ loaderData }: Route.ComponentProps) {
       {isLocked ? (
         <Card>
           <CardContent className="pt-6 space-y-3">
-            <p className="text-sm text-white/70">
+            <p className="text-sm text-ink-secondary">
               This {typeLabel} has been signed and can no longer be edited — the
               signature record is permanent. Void it and draft a new version
               instead.
@@ -99,7 +99,7 @@ export default function EditContract({ loaderData }: Route.ComponentProps) {
                 href={`/cpadmin/contracts/${contract._id}/certificate`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm text-[#0A84FF] hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
               >
                 <FileText className="size-3.5" />
                 View certificate of acceptance
@@ -140,7 +140,7 @@ export default function EditContract({ loaderData }: Route.ComponentProps) {
 
               <div className="space-y-2">
                 <Label>Organization</Label>
-                <p className="text-sm text-white/50 px-1">
+                <p className="text-sm text-muted-foreground px-1">
                   {typeof org === "object" && org?.name ? org.name : "None"} (fixed once
                   created)
                 </p>
@@ -193,11 +193,11 @@ export default function EditContract({ loaderData }: Route.ComponentProps) {
                   type="checkbox"
                   name="requiresCountersign"
                   defaultChecked={contract.requiresCountersign ?? false}
-                  className="mt-0.5 size-4 shrink-0 rounded border-white/20 bg-white/5 accent-[#0A84FF]"
+                  className="mt-0.5 size-4 shrink-0 rounded border-border bg-muted accent-[#0A84FF]"
                 />
-                <span className="text-sm text-white/70">
+                <span className="text-sm text-ink-secondary">
                   WebLaud countersigns
-                  <span className="block text-xs text-white/40 mt-0.5">
+                  <span className="block text-xs text-muted-foreground mt-0.5">
                     The client signs first, then you sign to execute it.
                   </span>
                 </span>
@@ -206,7 +206,7 @@ export default function EditContract({ loaderData }: Route.ComponentProps) {
               <div className="space-y-2">
                 <Label htmlFor="document">Document (PDF)</Label>
                 <Input id="document" name="document" type="file" accept="application/pdf" />
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-muted-foreground">
                   {contract.hasDocument || contract.documentUrl
                     ? "Uploading a new file replaces the current one and bumps the version."
                     : "No document uploaded yet — required before this can be sent."}
@@ -215,7 +215,7 @@ export default function EditContract({ loaderData }: Route.ComponentProps) {
             </CardContent>
           </Card>
 
-          {actionData?.error && <p className="text-red-400 text-sm">{actionData.error}</p>}
+          {actionData?.error && <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>}
 
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? "Saving..." : "Save changes"}
@@ -226,7 +226,7 @@ export default function EditContract({ loaderData }: Route.ComponentProps) {
       <p className="mt-6">
         <Link
           to="/cpadmin/contracts"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to documents
         </Link>

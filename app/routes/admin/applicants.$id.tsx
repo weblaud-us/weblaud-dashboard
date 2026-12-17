@@ -100,12 +100,12 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
               Email applicant
             </Button>
             {applicant.hasResume && (
-              <a href={`/cpadmin/applicants/${applicant._id}/resume?download=1`}>
-                <Button variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm">
+                <a href={`/cpadmin/applicants/${applicant._id}/resume?download=1`}>
                   <Download className="size-3.5" />
                   Resume
-                </Button>
-              </a>
+                </a>
+              </Button>
             )}
           </div>
         }
@@ -119,7 +119,7 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
               <CardDescription>What they wrote with their application.</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-white/70 whitespace-pre-wrap">
+              <p className="text-sm text-ink-secondary whitespace-pre-wrap">
                 {applicant.coverLetter || "No cover letter submitted."}
               </p>
             </CardContent>
@@ -131,7 +131,7 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
                 <CardTitle className="text-base">Why they're interested</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-white/70 whitespace-pre-wrap">
+                <p className="text-sm text-ink-secondary whitespace-pre-wrap">
                   {applicant.interestReason}
                 </p>
               </CardContent>
@@ -147,22 +147,22 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
             </CardHeader>
             <CardContent>
               {emails.length === 0 ? (
-                <p className="text-sm text-white/40">
+                <p className="text-sm text-muted-foreground">
                   Nothing sent yet. Use "Email applicant" to send a task or an
                   interview invite.
                 </p>
               ) : (
-                <ul className="divide-y divide-white/10">
+                <ul className="divide-y divide-border">
                   {emails.map((email) => (
                     <li key={email._id} className="py-3 first:pt-0 last:pb-0">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="text-sm font-medium text-white/90">{email.subject}</p>
-                        <span className="text-xs text-white/40">
+                        <p className="text-sm font-medium text-foreground">{email.subject}</p>
+                        <span className="text-xs text-muted-foreground">
                           <LocalTime value={email.sentAt} withTime />
                         </span>
                       </div>
                       <p
-                        className="mt-1 text-sm text-white/50 line-clamp-2 whitespace-pre-wrap"
+                        className="mt-1 text-sm text-muted-foreground line-clamp-2 whitespace-pre-wrap"
                         title={email.message}
                       >
                         {email.message}
@@ -174,14 +174,14 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
                               href={email.taskUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[#0A84FF] hover:underline"
+                              className="inline-flex items-center gap-1 text-primary hover:underline"
                             >
                               <ExternalLink className="size-3" />
                               Task link
                             </a>
                           )}
                           {email.dueAt && (
-                            <span className="inline-flex items-center gap-1 text-white/50">
+                            <span className="inline-flex items-center gap-1 text-muted-foreground">
                               <CalendarClock className="size-3" />
                               Due <LocalTime value={email.dueAt} withTime />
                             </span>
@@ -204,23 +204,23 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Email</dt>
-                  <dd className="text-white/90 break-all text-right">
+                  <dt className="text-muted-foreground">Email</dt>
+                  <dd className="text-foreground break-all text-right">
                     <a
                       href={`mailto:${applicant.email}`}
-                      className="text-[#0A84FF] hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {applicant.email}
                     </a>
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Phone</dt>
-                  <dd className="text-white/90">{applicant.phone || "—"}</dd>
+                  <dt className="text-muted-foreground">Phone</dt>
+                  <dd className="text-foreground">{applicant.phone || "—"}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Applied</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Applied</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={applicant.createdAt} withTime />
                   </dd>
                 </div>
@@ -236,23 +236,23 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
               {applicant.careerId ? (
                 <dl className="space-y-2 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Role</dt>
-                    <dd className="text-white/90 text-right">
+                    <dt className="text-muted-foreground">Role</dt>
+                    <dd className="text-foreground text-right">
                       <Link
                         to={`/cpadmin/careers/${applicant.careerId._id}`}
-                        className="text-[#0A84FF] hover:underline"
+                        className="text-primary hover:underline"
                       >
                         {applicant.careerId.title}
                       </Link>
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Openings</dt>
-                    <dd className="text-white/90">{applicant.careerId.position}</dd>
+                    <dt className="text-muted-foreground">Openings</dt>
+                    <dd className="text-foreground">{applicant.careerId.position}</dd>
                   </div>
                 </dl>
               ) : (
-                <p className="text-sm text-white/40">
+                <p className="text-sm text-muted-foreground">
                   The job this application referenced has been deleted.
                 </p>
               )}
@@ -266,24 +266,23 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
             <CardContent>
               {applicant.hasResume ? (
                 <div className="flex flex-wrap gap-2">
-                  <a
-                    href={`/cpadmin/applicants/${applicant._id}/resume`}
+                  <Button asChild variant="outline" size="sm">
+                    <a href={`/cpadmin/applicants/${applicant._id}/resume`}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    <Button variant="outline" size="sm">
                       Open
-                    </Button>
-                  </a>
-                  <a href={`/cpadmin/applicants/${applicant._id}/resume?download=1`}>
-                    <Button variant="ghost" size="sm">
+                    </a>
+                  </Button>
+                  <Button asChild variant="ghost" size="sm">
+                    <a href={`/cpadmin/applicants/${applicant._id}/resume?download=1`}>
                       <Download className="size-3.5" />
                       Download
-                    </Button>
-                  </a>
+                    </a>
+                  </Button>
                 </div>
               ) : (
-                <p className="text-sm text-white/40">No resume attached.</p>
+                <p className="text-sm text-muted-foreground">No resume attached.</p>
               )}
             </CardContent>
           </Card>
@@ -293,7 +292,7 @@ export default function AdminApplicantDetail({ loaderData }: Route.ComponentProp
       <p className="mt-6">
         <Link
           to="/cpadmin/applicants"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to applicants
         </Link>

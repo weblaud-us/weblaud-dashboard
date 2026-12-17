@@ -140,8 +140,8 @@ export default function ClientShowcaseAdmin({ loaderData }: Route.ComponentProps
         )}
       </div>
 
-      {launch.data?.error && <p role="alert" className="mb-4 text-sm text-red-400">{launch.data.error}</p>}
-      {launch.data?.message && <p role="status" className="mb-4 text-sm text-white/70">{launch.data.message}</p>}
+      {launch.data?.error && <p role="alert" className="mb-4 text-sm text-danger-ink">{launch.data.error}</p>}
+      {launch.data?.message && <p role="status" className="mb-4 text-sm text-ink-secondary">{launch.data.message}</p>}
 
       {clients.length === 0 ? (
         <EmptyState
@@ -150,7 +150,7 @@ export default function ClientShowcaseAdmin({ loaderData }: Route.ComponentProps
           description="Add a client or load the two launch drafts."
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-white/10">
+        <div className="overflow-hidden rounded-lg border border-border">
           <Table>
             <TableHeader>
               <TableRow>
@@ -163,7 +163,7 @@ export default function ClientShowcaseAdmin({ loaderData }: Route.ComponentProps
             <TableBody>
               {clients.map((client) => (
                 <TableRow key={client._id}>
-                  <TableCell className="max-w-xs whitespace-normal">
+                  <TableCell mobileLabel="Client" className="max-w-xs whitespace-normal">
                     <div className="flex items-center gap-3">
                       {client.logo ? (
                         <img
@@ -176,7 +176,7 @@ export default function ClientShowcaseAdmin({ loaderData }: Route.ComponentProps
                       ) : (
                         <span
                           aria-hidden
-                          className="flex size-9 shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/5 text-xs font-semibold text-white/60"
+                          className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-xs font-semibold text-ink-secondary"
                         >
                           {client.name.trim().charAt(0).toUpperCase()}
                         </span>
@@ -184,15 +184,15 @@ export default function ClientShowcaseAdmin({ loaderData }: Route.ComponentProps
                       <span className="font-medium [overflow-wrap:anywhere]">{client.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="max-w-sm whitespace-normal text-sm text-white/70 [overflow-wrap:anywhere]">
+                  <TableCell mobileLabel="Projects" detail className="max-w-sm whitespace-normal text-sm text-ink-secondary [overflow-wrap:anywhere]">
                     {client.projects.map(({ name }) => name).filter(Boolean).join(", ") || "None yet"}
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Status">
                     <Badge variant={client.published ? "default" : "outline"}>
                       {client.published ? "Published" : "Draft"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell mobileLabel="Actions" className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"

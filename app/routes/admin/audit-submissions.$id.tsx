@@ -1,3 +1,12 @@
+import { LeadPipelineActions } from "~/components/admin/lead-pipeline";
+import { handleLeadPipelineIntent, resumeConversion } from "~/lib/lead-actions.server";
+export async function action({ request, params }: Route.ActionArgs) {
+  const form = await request.formData();
+  form.set("id", params.id);
+  return (
+    (await handleLeadPipelineIntent(request, form, "/audits/admin")) ?? { error: "Unknown action." }
+  );
+}
 import { Link } from "react-router";
 import type { Route } from "./+types/audit-submissions.$id";
 import { apiFetch } from "~/lib/api.server";
@@ -5,13 +14,7 @@ import { callAdminApi } from "~/lib/session.server";
 import type { AuditSubmission } from "~/lib/types";
 import { SCORE_BAND_LABEL, scoreBand, vitalRows } from "~/lib/audit";
 import { Badge } from "~/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { LeadPipelineCard } from "~/components/admin/lead-pipeline-card";
 import { LocalTime } from "~/components/ui/local-time";
@@ -21,13 +24,13 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   const submission = await callAdminApi(request, (accessToken) =>
     apiFetch<AuditSubmission>(`/audits/admin/${params.id}`, { accessToken }),
   );
-  return { submission };
+  return { submission, resume: await resumeConversion(request, "audits-" + params.id) };
 }
 
 const BAND_TEXT = {
-  good: "text-emerald-400",
-  "needs-work": "text-amber-400",
-  poor: "text-red-400",
+  good: "text-success-ink",
+  "needs-work": "text-warning-ink",
+  poor: "text-danger-ink",
 } as const;
 
 function savings(savingsMs?: number) {
@@ -37,9 +40,7 @@ function savings(savingsMs?: number) {
     : `${Math.round(savingsMs)} ms saved`;
 }
 
-export default function AdminAuditSubmissionDetail({
-  loaderData,
-}: Route.ComponentProps) {
+export default function AdminAuditSubmissionDetail({ loaderData }: Route.ComponentProps) {
   const { submission } = loaderData;
   const { scores } = submission;
 
@@ -80,7 +81,7 @@ export default function AdminAuditSubmissionDetail({
             </CardHeader>
             <CardContent>
               {scoreRows.length === 0 ? (
-                <p className="text-sm text-white/40">
+                <p className="text-sm text-muted-foreground">
                   No scores recorded — the run may not have finished.
                 </p>
               ) : (
@@ -90,17 +91,13 @@ export default function AdminAuditSubmissionDetail({
                     return (
                       <div
                         key={row.label}
-                        className="rounded-lg border border-white/10 bg-white/[0.02] p-3 text-center"
+                        className="rounded-xl border border-border bg-card shadow-surface p-3 text-center"
                       >
-                        <p
-                          className={`text-2xl font-medium tabular-nums ${BAND_TEXT[band]}`}
-                        >
+                        <p className={`text-2xl font-medium tabular-nums ${BAND_TEXT[band]}`}>
                           {row.value}
                         </p>
-                        <p className="text-white/50 text-xs mt-1">{row.label}</p>
-                        <p className="text-white/30 text-[11px]">
-                          {SCORE_BAND_LABEL[band]}
-                        </p>
+                        <p className="text-muted-foreground text-xs mt-1">{row.label}</p>
+                        <p className="text-muted-foreground text-xs">{SCORE_BAND_LABEL[band]}</p>
                       </div>
                     );
                   })}
@@ -119,14 +116,14 @@ export default function AdminAuditSubmissionDetail({
                 <dl className="space-y-2 text-sm">
                   {vitals.map((row) => (
                     <div key={row.label} className="flex justify-between gap-4">
-                      <dt className="text-white/50">{row.label}</dt>
+                      <dt className="text-muted-foreground">{row.label}</dt>
                       <dd className="text-right">
                         <span
-                          className={`tabular-nums ${row.good ? "text-emerald-400" : "text-amber-400"}`}
+                          className={`tabular-nums ${row.good ? "text-success-ink" : "text-warning-ink"}`}
                         >
                           {row.value}
                         </span>
-                        <span className="text-white/30 text-xs"> / {row.target}</span>
+                        <span className="text-muted-foreground text-xs"> / {row.target}</span>
                       </dd>
                     </div>
                   ))}
@@ -145,19 +142,19 @@ export default function AdminAuditSubmissionDetail({
             </CardHeader>
             <CardContent>
               {submission.issues.length === 0 ? (
-                <p className="text-sm text-white/40">No issues recorded.</p>
+                <p className="text-sm text-muted-foreground">No issues recorded.</p>
               ) : (
                 <ul className="space-y-3 text-sm">
                   {submission.issues.map((issue) => (
                     <li
                       key={issue.id}
-                      className="flex items-start justify-between gap-4 pb-3 border-b border-white/10 last:border-0 last:pb-0"
+                      className="flex items-start justify-between gap-4 pb-3 border-b border-border last:border-0 last:pb-0"
                     >
                       <div>
-                        <p className="text-white/90">{issue.title}</p>
-                        <p className="text-white/40 text-xs mt-0.5">{issue.category}</p>
+                        <p className="text-foreground">{issue.title}</p>
+                        <p className="text-muted-foreground text-xs mt-0.5">{issue.category}</p>
                       </div>
-                      <span className="text-white/50 text-xs whitespace-nowrap">
+                      <span className="text-muted-foreground text-xs whitespace-nowrap">
                         {issue.displayValue ?? savings(issue.savingsMs)}
                       </span>
                     </li>
@@ -176,13 +173,13 @@ export default function AdminAuditSubmissionDetail({
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">URL</dt>
-                  <dd className="text-white/90 break-all text-right">
+                  <dt className="text-muted-foreground">URL</dt>
+                  <dd className="text-foreground break-all text-right">
                     <a
                       href={submission.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[#0A84FF] hover:underline inline-flex items-center gap-1"
+                      className="text-primary hover:underline inline-flex items-center gap-1"
                     >
                       {submission.host}
                       <ExternalLink className="size-3" />
@@ -190,36 +187,33 @@ export default function AdminAuditSubmissionDetail({
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Name</dt>
-                  <dd className="text-white/90">{submission.name}</dd>
+                  <dt className="text-muted-foreground">Name</dt>
+                  <dd className="text-foreground">{submission.name}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Email</dt>
-                  <dd className="text-white/90 break-all text-right">
-                    <a
-                      href={`mailto:${submission.email}`}
-                      className="text-[#0A84FF] hover:underline"
-                    >
+                  <dt className="text-muted-foreground">Email</dt>
+                  <dd className="text-foreground break-all text-right">
+                    <a href={`mailto:${submission.email}`} className="text-primary hover:underline">
                       {submission.email}
                     </a>
                   </dd>
                 </div>
                 {submission.company && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Company</dt>
-                    <dd className="text-white/90">{submission.company}</dd>
+                    <dt className="text-muted-foreground">Company</dt>
+                    <dd className="text-foreground">{submission.company}</dd>
                   </div>
                 )}
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Received</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Received</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={submission.createdAt} withTime />
                   </dd>
                 </div>
                 {submission.claimedAt && (
                   <div className="flex justify-between">
-                    <dt className="text-white/50">Claimed</dt>
-                    <dd className="text-white/90">
+                    <dt className="text-muted-foreground">Claimed</dt>
+                    <dd className="text-foreground">
                       <LocalTime value={submission.claimedAt} withTime />
                     </dd>
                   </div>
@@ -228,6 +222,18 @@ export default function AdminAuditSubmissionDetail({
             </CardContent>
           </Card>
 
+          {submission.email && (
+            <div className="flex gap-2">
+              <LeadPipelineActions
+                resume={loaderData.resume}
+                leadId={submission._id}
+                lead={submission}
+                email={submission.email}
+                name={submission.name || submission.email}
+                company={submission.company}
+              />
+            </div>
+          )}
           <LeadPipelineCard lead={submission} />
         </div>
       </div>
@@ -235,7 +241,7 @@ export default function AdminAuditSubmissionDetail({
       <p className="mt-6">
         <Link
           to="/cpadmin/audit-submissions"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to audit submissions
         </Link>

@@ -37,12 +37,12 @@ export default function AdminServiceDetail({ loaderData }: Route.ComponentProps)
         description="Service offering shown on the marketing site."
         backTo="/cpadmin/services"
         actions={
-          <Link to={`/cpadmin/services/${service._id}/edit`}>
-            <Button variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/cpadmin/services/${service._id}/edit`}>
               <Pencil className="size-3.5" />
               Edit
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -54,7 +54,7 @@ export default function AdminServiceDetail({ loaderData }: Route.ComponentProps)
               <CardDescription>Copy shown on the services section.</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-white/70 whitespace-pre-wrap">
+              <p className="text-sm text-ink-secondary whitespace-pre-wrap">
                 {service.description || "No description provided."}
               </p>
             </CardContent>
@@ -66,12 +66,12 @@ export default function AdminServiceDetail({ loaderData }: Route.ComponentProps)
             </CardHeader>
             <CardContent>
               {service.features.length === 0 ? (
-                <p className="text-sm text-white/40">No features listed.</p>
+                <p className="text-sm text-muted-foreground">No features listed.</p>
               ) : (
                 <ul className="space-y-2 text-sm">
                   {service.features.map((feature) => (
-                    <li key={feature} className="flex gap-2 text-white/70">
-                      <span className="text-white/30">•</span>
+                    <li key={feature} className="flex gap-2 text-ink-secondary">
+                      <span className="text-muted-foreground">•</span>
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -91,7 +91,7 @@ export default function AdminServiceDetail({ loaderData }: Route.ComponentProps)
                 <img
                   src={service.image}
                   alt={service.title}
-                  className="w-full rounded-lg border border-white/10 object-cover"
+                  className="w-full rounded-lg border border-border object-cover"
                 />
               </CardContent>
             </Card>
@@ -104,14 +104,14 @@ export default function AdminServiceDetail({ loaderData }: Route.ComponentProps)
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Created</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Created</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={service.createdAt} />
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Updated</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Updated</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={service.updatedAt} />
                   </dd>
                 </div>
@@ -124,7 +124,7 @@ export default function AdminServiceDetail({ loaderData }: Route.ComponentProps)
       <p className="mt-6">
         <Link
           to="/cpadmin/services"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to services
         </Link>

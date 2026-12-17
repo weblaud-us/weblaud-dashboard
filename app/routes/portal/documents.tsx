@@ -1,20 +1,14 @@
-import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { RecordFilters, useAttentionFilter } from "~/components/admin/attention-filter";
+import { matchesSearch } from "~/lib/attention";
 import type { Route } from "./+types/documents";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
-import type { Contract, ContractType } from "~/lib/types";
-import { DOCUMENT_TYPE_PLURAL } from "~/lib/types";
-import {
-  awaitsClientSignature,
-  byAttentionThenRecency,
-  documentTypeLabel,
-} from "~/lib/documents";
+import type { Contract } from "~/lib/types";
+import { awaitsClientSignature, byAttentionThenRecency, documentTypeLabel } from "~/lib/documents";
 import { DocumentCard } from "~/components/portal/document-card";
 import { DocumentSignForm } from "~/components/portal/document-sign-form";
 import { EmptyState } from "~/components/admin/empty-state";
 import { FileSignature } from "lucide-react";
-import { cn } from "~/lib/utils";
 
 export function meta() {
   return [{ title: "Documents · Weblaud Portal" }];
@@ -53,8 +47,7 @@ export async function action({ request }: Route.ActionArgs) {
           body: {
             name: String(formData.get("name") ?? ""),
             signerTitle: String(formData.get("signerTitle") ?? "") || undefined,
-            signatureImage:
-              String(formData.get("signatureImage") ?? "") || undefined,
+            signatureImage: String(formData.get("signatureImage") ?? "") || undefined,
             consent: formData.get("consent") === "true",
           },
         }),
@@ -70,63 +63,55 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function PortalDocuments({ loaderData }: Route.ComponentProps) {
   const { user, documents } = loaderData;
-  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = useAttentionFilter("documents");
   const canSign = user.role === "admin" || user.orgRole === "client_admin";
 
-  const filter = searchParams.get("type") as ContractType | null;
+  const { query, status, type } = filters;
   const sorted = [...documents].sort(byAttentionThenRecency);
-  const visible = filter ? sorted.filter((d) => d.type === filter) : sorted;
+  const visible = sorted.filter((d) => {
+    const project = typeof d.project === "object" ? d.project : null;
+    return (
+      (!type || (d.type ?? "contract") === type) &&
+      (!status || d.status === status) &&
+      matchesSearch(query, d.title, project?.name)
+    );
+  });
   const awaiting = sorted.filter(awaitsClientSignature).length;
 
   // Only offer a filter for kinds that actually exist on this account —
   // an empty "NDAs" chip is a dead end, not a feature.
-  const presentTypes = Array.from(
-    new Set(sorted.map((d) => d.type ?? "contract")),
-  );
-
-  function setFilter(type: ContractType | null) {
-    const next = new URLSearchParams(searchParams);
-    if (type) next.set("type", type);
-    else next.delete("type");
-    setSearchParams(next, { preventScrollReset: true });
-  }
+  const presentTypes = Array.from(new Set(sorted.map((d) => d.type ?? "contract")));
 
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-white">Documents</h1>
-        <p className="text-sm text-white/50 mt-1">
+        <h1 className="text-xl font-semibold text-foreground">Documents</h1>
+        <p className="text-sm text-muted-foreground mt-1">
           {awaiting > 0
             ? `${awaiting} document${awaiting === 1 ? "" : "s"} waiting for your signature.`
             : "Every contract, quotation, NDA and proposal on your account."}
         </p>
       </div>
 
-      {presentTypes.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          <FilterChip active={!filter} onClick={() => setFilter(null)}>
-            All
-          </FilterChip>
-          {presentTypes.map((type) => (
-            <FilterChip
-              key={type}
-              active={filter === type}
-              onClick={() => setFilter(type)}
-            >
-              {DOCUMENT_TYPE_PLURAL[type] ?? "Other"}
-            </FilterChip>
-          ))}
-        </div>
+      {documents.length > 0 && (documents.length > 1 || status || type || query) && (
+        <RecordFilters
+          filters={filters}
+          placeholder="Search title or project"
+          shown={visible.length}
+          total={documents.length}
+          types={presentTypes}
+          available={new Set(documents.map((d) => d.status))}
+        />
       )}
 
       {visible.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+        <div className="rounded-xl border border-border bg-card shadow-surface">
           <EmptyState
             icon={FileSignature}
-            title={filter ? "Nothing of that kind yet" : "No documents yet"}
+            title={documents.length ? "No matching documents" : "No documents yet"}
             description={
-              filter
-                ? "Try another filter, or choose All."
+              documents.length
+                ? "Try another search or clear the filters."
                 : "Contracts, quotations, NDAs and proposals appear here as WebLaud sends them."
             }
           />
@@ -143,7 +128,7 @@ export default function PortalDocuments({ loaderData }: Route.ComponentProps) {
                     idPrefix={doc._id}
                   />
                 ) : (
-                  <p className="text-xs text-white/40 mt-3">
+                  <p className="text-xs text-muted-foreground mt-3">
                     Waiting on your organization&apos;s admin to sign this.
                   </p>
                 ))}
@@ -152,31 +137,5 @@ export default function PortalDocuments({ loaderData }: Route.ComponentProps) {
         </div>
       )}
     </div>
-  );
-}
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "rounded-full border px-3 py-1 text-xs transition-colors",
-        active
-          ? "border-[#0A84FF]/40 bg-[#0A84FF]/15 text-white"
-          : "border-white/10 text-white/55 hover:border-white/20 hover:text-white",
-      )}
-    >
-      {children}
-    </button>
   );
 }

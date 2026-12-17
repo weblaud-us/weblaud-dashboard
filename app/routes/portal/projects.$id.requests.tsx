@@ -1,9 +1,10 @@
+import { AdminPageHeader } from "~/components/admin/page-header";
 import { useEffect, useState } from "react";
 import { useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
 import type { Route } from "./+types/projects.$id.requests";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callPortalApi } from "~/lib/portal.server";
+import { projectApi, adminProjectContext } from "~/lib/project-workspace.server";
 import type { UpdateAuthorRef, UpdateRequestItem } from "~/lib/types";
 import type { ProjectWorkspaceContext } from "./projects.$id";
 import { Button } from "~/components/ui/button";
@@ -14,10 +15,10 @@ import { HelpCircle, Send, CheckCheck } from "lucide-react";
 import { LocalTime } from "~/components/ui/local-time";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  const requests = await callPortalApi(request, (accessToken) =>
+  const requests = await projectApi(request)(request, (accessToken) =>
     apiFetch<UpdateRequestItem[]>(`/portal/projects/${params.id}/update-requests`, { accessToken }),
   );
-  return { requests };
+  return { requests, adminContext: await adminProjectContext(request, params.id) };
 }
 
 export async function action({ request, params }: Route.ActionArgs) {
@@ -26,7 +27,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
   try {
     if (intent === "create") {
-      await callPortalApi(request, (accessToken) =>
+      await projectApi(request)(request, (accessToken) =>
         apiFetch(`/portal/projects/${params.id}/update-requests`, {
           method: "POST",
           accessToken,
@@ -38,7 +39,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 
     if (intent === "close") {
       const id = String(formData.get("id"));
-      await callPortalApi(request, (accessToken) =>
+      await projectApi(request)(request, (accessToken) =>
         apiFetch(`/portal/update-requests/${id}/close`, {
           method: "POST",
           accessToken,
@@ -56,7 +57,11 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
 }
 
-const STATUS_LABEL: Record<string, string> = { open: "Open", answered: "Answered", closed: "Closed" };
+const STATUS_LABEL: Record<string, string> = {
+  open: "Open",
+  answered: "Answered",
+  closed: "Closed",
+};
 const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline"> = {
   open: "secondary",
   answered: "default",
@@ -87,11 +92,16 @@ function RequestUpdateForm() {
     <fetcher.Form
       id="update-request-form"
       method="post"
-      className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-3 mb-6"
+      className="rounded-xl border border-border bg-card shadow-surface p-5 space-y-3 mb-6"
     >
       <input type="hidden" name="intent" value="create" />
-      <p className="text-sm font-medium text-white">Ask for an update</p>
-      <Textarea name="message" required className="h-20" placeholder="e.g. Any news on the calculator feature?" />
+      <p className="text-sm font-medium text-foreground">Ask for an update</p>
+      <Textarea
+        name="message"
+        required
+        className="h-20"
+        placeholder="e.g. Any news on the calculator feature?"
+      />
       <Button type="submit" size="sm" disabled={isSaving}>
         <Send className="size-3.5" />
         {isSaving ? "Sending..." : "Send to project manager"}
@@ -131,15 +141,23 @@ function ReplyForm({ id }: { id: string }) {
 
 export default function PortalProjectRequests({ loaderData }: Route.ComponentProps) {
   const { requests } = loaderData;
-  const { user, isPm } = useOutletContext<ProjectWorkspaceContext>();
+  const portal = useOutletContext<ProjectWorkspaceContext>();
+  const { user, isPm } = loaderData.adminContext ?? portal;
   const isClient = user.role === "user";
 
   return (
     <div>
+      {loaderData.adminContext && (
+        <AdminPageHeader
+          title="Client questions"
+          description={loaderData.adminContext.project.name}
+          backTo={`/cpadmin/client-projects/${loaderData.adminContext.project._id}`}
+        />
+      )}
       {isClient && <RequestUpdateForm />}
 
       {requests.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+        <div className="rounded-xl border border-border bg-card shadow-surface">
           <EmptyState
             icon={HelpCircle}
             title="No update requests"
@@ -153,22 +171,28 @@ export default function PortalProjectRequests({ loaderData }: Route.ComponentPro
       ) : (
         <div className="space-y-3">
           {requests.map((req) => (
-            <div key={req._id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <div
+              id={"record-" + req._id}
+              key={req._id}
+              className="rounded-xl border border-border bg-card shadow-surface p-4"
+            >
               <div className="flex items-start justify-between gap-3 mb-2">
-                <p className="text-xs text-white/40">
+                <p className="text-xs text-muted-foreground">
                   {authorName(req.requestedBy)} · <LocalTime value={req.createdAt} />
                 </p>
                 <Badge variant={STATUS_VARIANT[req.status]}>{STATUS_LABEL[req.status]}</Badge>
               </div>
-              <p className="text-sm text-white/80">{req.message}</p>
+              <p className="text-sm text-ink-secondary">{req.message}</p>
               {req.response && (
-                <div className="mt-3 pt-3 border-t border-white/10">
-                  <p className="text-xs text-white/40 mb-1">{authorName(req.answeredBy)} replied</p>
-                  <p className="text-sm text-white/70">{req.response}</p>
+                <div className="mt-3 pt-3 border-t border-border">
+                  <p className="text-xs text-muted-foreground mb-1">
+                    {authorName(req.answeredBy)} replied
+                  </p>
+                  <p className="text-sm text-ink-secondary">{req.response}</p>
                 </div>
               )}
               {req.status === "open" && isPm && (
-                <div className="mt-3 pt-3 border-t border-white/10">
+                <div className="mt-3 pt-3 border-t border-border">
                   <ReplyForm id={req._id} />
                 </div>
               )}

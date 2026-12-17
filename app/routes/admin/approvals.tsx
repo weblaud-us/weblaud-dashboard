@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { RecordFilters, useAttentionFilter } from "~/components/admin/attention-filter";
+import { matchesSearch, attentionFilters } from "~/lib/attention";
 import { Link } from "react-router";
 import type { Route } from "./+types/approvals";
 import { apiFetch } from "~/lib/api.server";
@@ -8,7 +9,6 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { EmptyState } from "~/components/admin/empty-state";
-import { ListSearch } from "~/components/admin/list-search";
 import { ClipboardCheck, Eye } from "lucide-react";
 import {
   Table,
@@ -26,13 +26,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { approvals };
 }
 
-const STATUS_LABEL: Record<Approval["status"], string> = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-};
+const STATUS_LABEL = attentionFilters["approvals"];
 
-const STATUS_VARIANT: Record<Approval["status"], "default" | "secondary" | "outline" | "destructive"> = {
+const STATUS_VARIANT: Record<
+  Approval["status"],
+  "default" | "secondary" | "outline" | "destructive"
+> = {
   pending: "outline",
   approved: "default",
   rejected: "destructive",
@@ -57,31 +56,34 @@ function personName(ref: UpdateAuthorRef | string | undefined) {
 
 export default function AdminApprovals({ loaderData }: Route.ComponentProps) {
   const { approvals } = loaderData;
-  const [query, setQuery] = useState("");
-  const q = query.toLowerCase();
-  const filtered = approvals.filter((a) => {
-    const project = projectRef(a.project);
-    const org = project?.organization;
-    const orgName = typeof org === "object" ? (org as Organization)?.name : "";
-    return (
-      a.title.toLowerCase().includes(q) ||
-      (project?.name ?? "").toLowerCase().includes(q) ||
-      (orgName ?? "").toLowerCase().includes(q)
-    );
-  });
+  const filters = useAttentionFilter("approvals");
+  const { query, status } = filters;
+  const filtered = approvals
+    .filter((item) => !status || item.status === status)
+    .filter((a) => {
+      const project = projectRef(a.project);
+      const org = project?.organization;
+      const orgName = typeof org === "object" ? (org as Organization)?.name : "";
+      return matchesSearch(query, a.title, project?.name, orgName);
+    });
 
   return (
     <div>
       <AdminPageHeader
         title="Approvals"
-        description="Deliverable and milestone sign-offs a PM has asked a client to decide on, across every project. Read-only — only a client admin can approve or reject."
+        description="Track sign-offs across client projects. Only client admins can approve or reject them."
       />
 
       {approvals.length > 0 && (
-        <ListSearch value={query} onChange={setQuery} placeholder="Search by title, project, or company..." className="mb-4" />
+        <RecordFilters
+          filters={filters}
+          placeholder="Title, project or company"
+          shown={filtered.length}
+          total={approvals.length}
+        />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {approvals.length === 0 ? (
           <EmptyState
             icon={ClipboardCheck}
@@ -91,20 +93,20 @@ export default function AdminApprovals({ loaderData }: Route.ComponentProps) {
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Title</TableHead>
-                <TableHead className="text-white/60">Type</TableHead>
-                <TableHead className="text-white/60">Project</TableHead>
-                <TableHead className="text-white/60">Requested by</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Title</TableHead>
+                <TableHead className="text-ink-secondary">Type</TableHead>
+                <TableHead className="text-ink-secondary">Project</TableHead>
+                <TableHead className="text-ink-secondary">Requested by</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
-                  <TableCell colSpan={6} className="text-white/40 py-8 text-center">
-                    No approvals match "{query}".
+                <TableRow className="border-border">
+                  <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
+                    No results match these filters.
                   </TableCell>
                 </TableRow>
               )}
@@ -113,37 +115,46 @@ export default function AdminApprovals({ loaderData }: Route.ComponentProps) {
                 const org = project?.organization;
                 const orgName = typeof org === "object" ? (org as Organization)?.name : undefined;
                 return (
-                  <TableRow key={approval._id} className="border-white/10">
-                    <TableCell>
+                  <TableRow key={approval._id} className="border-border">
+                    <TableCell mobileLabel="Title">
                       <Link
                         to={`/cpadmin/approvals/${approval._id}`}
-                        className="text-white font-medium hover:text-primary-bright transition-colors"
+                        className="text-foreground font-medium hover:text-primary-bright transition-colors"
                       >
                         {approval.title}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-white/50">{SUBJECT_LABEL[approval.subjectType]}</TableCell>
-                    <TableCell className="text-white/50">
+                    <TableCell mobileLabel="Type" detail className="text-muted-foreground">
+                      {SUBJECT_LABEL[approval.subjectType]}
+                    </TableCell>
+                    <TableCell mobileLabel="Project" className="text-muted-foreground">
                       {project ? (
-                        <Link to={`/cpadmin/client-projects/${project._id}`} className="hover:text-white transition-colors">
+                        <Link
+                          to={`/cpadmin/client-projects/${project._id}`}
+                          className="hover:text-foreground transition-colors"
+                        >
                           {project.name}
                         </Link>
                       ) : (
                         "—"
                       )}
-                      {orgName && <span className="text-white/30"> · {orgName}</span>}
+                      {orgName && <span className="text-muted-foreground"> · {orgName}</span>}
                     </TableCell>
-                    <TableCell className="text-white/50">{personName(approval.requestedBy)}</TableCell>
-                    <TableCell>
-                      <Badge variant={STATUS_VARIANT[approval.status]}>{STATUS_LABEL[approval.status]}</Badge>
+                    <TableCell mobileLabel="Requested by" detail className="text-muted-foreground">
+                      {personName(approval.requestedBy)}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Link to={`/cpadmin/approvals/${approval._id}`}>
-                        <Button variant="ghost" size="sm">
+                    <TableCell mobileLabel="Status">
+                      <Badge variant={STATUS_VARIANT[approval.status]}>
+                        {STATUS_LABEL[approval.status]}
+                      </Badge>
+                    </TableCell>
+                    <TableCell mobileLabel="Actions" className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link to={`/cpadmin/approvals/${approval._id}`}>
                           <Eye className="size-3.5" />
                           View
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 );

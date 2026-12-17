@@ -95,14 +95,14 @@ const SCORE_CELLS: { key: keyof AuditScores; short: string; label: string }[] = 
 ];
 
 const BAND_TEXT = {
-  good: "text-emerald-400",
-  "needs-work": "text-amber-400",
-  poor: "text-red-400",
+  good: "text-success-ink",
+  "needs-work": "text-warning-ink",
+  poor: "text-danger-ink",
 } as const;
 
 /** Four compact scores; colour matches the band, and the tooltip names it. */
 function ScoreStrip({ scores }: { scores?: AuditScores }) {
-  if (!scores) return <span className="text-white/25">—</span>;
+  if (!scores) return <span className="text-muted-foreground">—</span>;
   return (
     <div className="flex gap-2.5 text-xs tabular-nums">
       {SCORE_CELLS.map(({ key, short, label }) => {
@@ -111,7 +111,7 @@ function ScoreStrip({ scores }: { scores?: AuditScores }) {
           <span
             key={key}
             title={`${label}: ${scores[key]} — ${SCORE_BAND_LABEL[band]}`}
-            className="text-white/40"
+            className="text-muted-foreground"
           >
             {short} <span className={`font-semibold ${BAND_TEXT[band]}`}>{scores[key]}</span>
           </span>
@@ -158,7 +158,7 @@ export default function AdminAuditSubmissions({ loaderData }: Route.ComponentPro
         />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {result.items.length === 0 ? (
           <EmptyState
             icon={Gauge}
@@ -172,20 +172,20 @@ export default function AdminAuditSubmissions({ loaderData }: Route.ComponentPro
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">From</TableHead>
-                <TableHead className="text-white/60">Contact</TableHead>
-                <TableHead className="text-white/60">Site</TableHead>
-                <TableHead className="text-white/60">Source</TableHead>
-                <TableHead className="text-white/60">Received</TableHead>
-                <TableHead className="text-white/60">Pipeline</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">From</TableHead>
+                <TableHead className="text-ink-secondary">Contact</TableHead>
+                <TableHead className="text-ink-secondary">Site</TableHead>
+                <TableHead className="text-ink-secondary">Source</TableHead>
+                <TableHead className="text-ink-secondary">Received</TableHead>
+                <TableHead className="text-ink-secondary">Pipeline</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
-                  <TableCell colSpan={7} className="text-white/40 py-8 text-center">
+                <TableRow className="border-border">
+                  <TableCell colSpan={7} className="text-muted-foreground py-8 text-center">
                     No audits match "{query}".
                   </TableCell>
                 </TableRow>
@@ -193,24 +193,24 @@ export default function AdminAuditSubmissions({ loaderData }: Route.ComponentPro
               {filtered.map((lead) => (
                 <TableRow
                   key={lead._id}
-                  className={"border-white/10 " + (lead.status === "new" ? "bg-[#0A84FF]/[0.04]" : "")}
+                  className={"border-border " + (lead.status === "new" ? "bg-primary/[0.04]" : "")}
                 >
-                  <TableCell>
+                  <TableCell mobileLabel="From">
                     <Link
                       to={`/cpadmin/audit-submissions/${lead._id}`}
-                      className="text-white font-medium hover:text-primary-bright transition-colors"
+                      className="text-foreground font-medium hover:text-primary-bright transition-colors"
                     >
                       {lead.name}
                     </Link>
-                    {lead.company && <div className="text-white/40 text-xs">{lead.company}</div>}
+                    {lead.company && <div className="text-muted-foreground text-xs">{lead.company}</div>}
                   </TableCell>
-                  <TableCell className="text-white/50">{lead.email}</TableCell>
-                  <TableCell className="text-white/50 max-w-xs whitespace-normal">
+                  <TableCell mobileLabel="Contact" detail className="text-muted-foreground">{lead.email}</TableCell>
+                  <TableCell mobileLabel="Site" detail className="text-muted-foreground max-w-xs whitespace-normal">
                     <a
                       href={lead.url}
                       target="_blank"
                       rel="noopener noreferrer nofollow"
-                      className="text-white/80 hover:text-white underline-offset-2 hover:underline break-all"
+                      className="text-ink-secondary hover:text-foreground underline-offset-2 hover:underline break-all"
                     >
                       {lead.host}
                     </a>
@@ -219,30 +219,30 @@ export default function AdminAuditSubmissions({ loaderData }: Route.ComponentPro
                     </div>
                     <ScoreStrip scores={lead.scores} />
                     {lead.issues.length > 0 && (
-                      <div className="text-xs text-white/35 mt-1 line-clamp-2" title={lead.issues.map((i) => i.title).join("\n")}>
+                      <div className="text-xs text-muted-foreground mt-1 line-clamp-2" title={lead.issues.map((i) => i.title).join("\n")}>
                         Top: {lead.issues.slice(0, 2).map((i) => i.title).join("; ")}
                       </div>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Source" detail>
                     <LeadSource lead={lead} />
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Received" className="text-muted-foreground">
                     <div><LocalTime value={lead.claimedAt ?? lead.createdAt} /></div>
                     <Badge className="mt-1" variant={lead.status === "new" ? "default" : "secondary"}>
                       {lead.status}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Pipeline" detail>
                     <LeadPipelineSummary lead={lead} />
                   </TableCell>
-                  <TableCell className="text-right space-x-2 space-y-2">
-                    <Link to={`/cpadmin/audit-submissions/${lead._id}`}>
-                      <Button variant="ghost" size="sm">
+                  <TableCell mobileLabel="Actions" className="text-right space-x-2 space-y-2">
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to={`/cpadmin/audit-submissions/${lead._id}`}>
                         <Eye className="size-3.5" />
                         View
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                     <LeadPipelineActions
                       lead={lead}
                       leadId={lead._id}

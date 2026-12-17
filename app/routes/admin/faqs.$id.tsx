@@ -48,7 +48,7 @@ export default function AdminFaqDetail({ loaderData }: Route.ComponentProps) {
               <CardDescription>Copy shown when the question is expanded.</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-white/70 whitespace-pre-wrap">{faq.answer}</p>
+              <p className="text-sm text-ink-secondary whitespace-pre-wrap">{faq.answer}</p>
             </CardContent>
           </Card>
         </div>
@@ -61,12 +61,12 @@ export default function AdminFaqDetail({ loaderData }: Route.ComponentProps) {
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Order</dt>
-                  <dd className="text-white/90">{faq.order}</dd>
+                  <dt className="text-muted-foreground">Order</dt>
+                  <dd className="text-foreground">{faq.order}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Created</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Created</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={faq.createdAt} />
                   </dd>
                 </div>
@@ -79,7 +79,7 @@ export default function AdminFaqDetail({ loaderData }: Route.ComponentProps) {
       <p className="mt-6">
         <Link
           to="/cpadmin/faqs"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to FAQs
         </Link>

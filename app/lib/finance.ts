@@ -10,12 +10,7 @@
 export type FinanceAccess = "none" | "view" | "edit";
 
 export type EntryType =
-  | "income"
-  | "contribution"
-  | "expense"
-  | "withdrawal"
-  | "payout"
-  | "reimbursement";
+  "income" | "contribution" | "expense" | "withdrawal" | "payout" | "reimbursement";
 
 export type Currency = "BDT" | "USD";
 export type PersonKind = "partner" | "worker" | "former";
@@ -39,6 +34,7 @@ interface FinanceBy {
 }
 
 export interface FinanceEntry {
+  source?: { kind: "payroll"; payment: string; month: string } | null;
   _id: string;
   type: EntryType;
   amount: number;
@@ -384,6 +380,8 @@ const FIELD_LABEL: Record<string, string> = {
   kind: "Kind",
   active: "Active",
   defaultRate: "Exchange rate",
+  isPartner: "Partner",
+  source: "Recorded by",
   access: "Finance access",
 };
 
@@ -396,6 +394,8 @@ export interface FieldChange {
 
 function showValue(field: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
+  if (field === "source" && typeof value === "object" && "month" in value)
+    return "Payroll · " + String(value.month);
   if (field === "type" && typeof value === "string" && value in TYPE_LABEL) {
     return TYPE_LABEL[value as EntryType];
   }
@@ -419,9 +419,9 @@ function showValue(field: string, value: unknown): string {
  */
 export function describeChanges(row: Pick<HistoryRow, "before" | "after">): FieldChange[] {
   const { before, after } = row;
-  const fields = [
-    ...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]),
-  ].sort((a, b) => order(a) - order(b));
+  const fields = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].sort(
+    (a, b) => order(a) - order(b),
+  );
   const changes: FieldChange[] = [];
   for (const field of fields) {
     const from = before?.[field];

@@ -70,10 +70,10 @@ export default function PortalProjectDiscussion({
   return (
     <div className="max-w-3xl">
       <div className="mb-5">
-        <h2 className="text-lg font-semibold text-white tracking-tight">
+        <h2 className="text-lg font-semibold text-foreground tracking-tight">
           Project Discussion
         </h2>
-        <p className="text-sm text-white/40 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Ask questions, share context, or flag concerns. Tick a teammate under
           the message box to notify them.
           {isStaff && " Internal notes are visible only to staff."}

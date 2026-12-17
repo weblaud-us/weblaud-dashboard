@@ -168,7 +168,7 @@ function NewChangeRequestDialog({ defaultCurrency }: { defaultCurrency: string }
               <Input id="currency" name="currency" defaultValue={defaultCurrency} />
             </div>
           </div>
-          {fetcher.data?.error && <p className="text-red-400 text-sm">{fetcher.data.error}</p>}
+          {fetcher.data?.error && <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>
               {isSaving ? "Sending..." : "Send to client"}
@@ -216,10 +216,10 @@ function RequestScopeDialog() {
               placeholder="What do you need, and why?"
             />
           </div>
-          <p className="text-xs text-white/40">
+          <p className="text-xs text-muted-foreground">
             Your project manager will review this and send back a price before any work starts on it.
           </p>
-          {fetcher.data?.error && <p className="text-red-400 text-sm">{fetcher.data.error}</p>}
+          {fetcher.data?.error && <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>
               {isSaving ? "Sending..." : "Send to project manager"}
@@ -242,7 +242,7 @@ function QuoteForm({ id, defaultCurrency }: { id: string; defaultCurrency: strin
   return (
     <fetcher.Form
       method="post"
-      className="mt-3 pt-3 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-2 items-end"
+      className="mt-3 pt-3 border-t border-border grid grid-cols-2 sm:grid-cols-3 gap-2 items-end"
     >
       <input type="hidden" name="intent" value="quote" />
       <input type="hidden" name="id" value={id} />
@@ -275,7 +275,7 @@ function DecisionButtons({ id }: { id: string }) {
   }, [fetcher.state, fetcher.data]);
 
   return (
-    <div className="mt-3 pt-3 border-t border-white/10 flex gap-2">
+    <div className="mt-3 pt-3 border-t border-border flex gap-2">
       <fetcher.Form method="post">
         <input type="hidden" name="intent" value="approve" />
         <input type="hidden" name="id" value={id} />
@@ -315,7 +315,7 @@ export default function PortalProjectChangeRequests({ loaderData }: Route.Compon
       )}
 
       {changeRequests.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+        <div className="rounded-xl border border-border bg-card shadow-surface">
           <EmptyState
             icon={GitPullRequestArrow}
             title="No change requests"
@@ -325,9 +325,9 @@ export default function PortalProjectChangeRequests({ loaderData }: Route.Compon
       ) : (
         <div className="space-y-3">
           {changeRequests.map((cr) => (
-            <div key={cr._id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <div id={"record-"+cr._id} key={cr._id} className="rounded-xl border border-border bg-card shadow-surface p-4">
               <div className="flex items-start justify-between gap-3 mb-1">
-                <p className="font-medium text-white">{cr.title}</p>
+                <p className="font-medium text-foreground">{cr.title}</p>
                 <Badge variant={STATUS_VARIANT[cr.status]}>
                   {cr.status === "quoted"
                     ? canDecide
@@ -336,7 +336,7 @@ export default function PortalProjectChangeRequests({ loaderData }: Route.Compon
                     : STATUS_LABEL[cr.status]}
                 </Badge>
               </div>
-              <p className="text-xs text-white/40 mb-2">
+              <p className="text-xs text-muted-foreground mb-2">
                 Raised by {authorName(cr.requestedBy)}
                 {cr.status !== "requested" && (
                   <>
@@ -345,14 +345,14 @@ export default function PortalProjectChangeRequests({ loaderData }: Route.Compon
                   </>
                 )}
               </p>
-              {cr.description && <p className="text-sm text-white/70">{cr.description}</p>}
+              {cr.description && <p className="text-sm text-ink-secondary">{cr.description}</p>}
               {cr.status === "rejected" && cr.rejectionReason && (
-                <p className="text-xs text-red-400 mt-2">Reason: {cr.rejectionReason}</p>
+                <p className="text-xs text-danger-ink mt-2">Reason: {cr.rejectionReason}</p>
               )}
               {cr.invoiceId && isPm && (
                 <Link
                   to={projectPath(typeof cr.project === "object" ? cr.project._id : cr.project, "invoices")}
-                  className="mt-2 inline-block text-xs text-[#0A84FF] hover:underline"
+                  className="mt-2 inline-block text-xs text-primary hover:underline"
                 >
                   View draft invoice
                 </Link>

@@ -77,12 +77,12 @@ export default function AdminCareersIndex({ loaderData }: Route.ComponentProps) 
         title="Careers"
         description="Job posts shown on /career."
         actions={
-          <Link to="/cpadmin/careers/new">
-            <Button>
+          <Button asChild>
+            <Link to="/cpadmin/careers/new">
               <Plus className="size-4" />
               New Job Post
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -95,84 +95,84 @@ export default function AdminCareersIndex({ loaderData }: Route.ComponentProps) 
         />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {result.items.length === 0 ? (
           <EmptyState
             icon={Briefcase}
             title="No job posts yet"
             description="Publish your first opening to show it on /career."
             action={
-              <Link to="/cpadmin/careers/new">
-                <Button size="sm">
+              <Button asChild size="sm">
+                <Link to="/cpadmin/careers/new">
                   <Plus className="size-4" />
                   New Job Post
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Title</TableHead>
-                <TableHead className="text-white/60">Department</TableHead>
-                <TableHead className="text-white/60">Location</TableHead>
-                <TableHead className="text-white/60">Type</TableHead>
-                <TableHead className="text-white/60">Openings</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60 text-right">
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Title</TableHead>
+                <TableHead className="text-ink-secondary">Department</TableHead>
+                <TableHead className="text-ink-secondary">Location</TableHead>
+                <TableHead className="text-ink-secondary">Type</TableHead>
+                <TableHead className="text-ink-secondary">Openings</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary text-right">
                   Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
+                <TableRow className="border-border">
                   <TableCell
                     colSpan={7}
-                    className="text-white/40 py-8 text-center"
+                    className="text-muted-foreground py-8 text-center"
                   >
                     No job posts match "{query}".
                   </TableCell>
                 </TableRow>
               )}
               {filtered.map((job) => (
-                <TableRow key={job._id} className="border-white/10">
-                  <TableCell>
+                <TableRow key={job._id} className="border-border">
+                  <TableCell mobileLabel="Title">
                     <Link
                       to={`/cpadmin/careers/${job._id}`}
-                      className="text-white font-medium hover:text-primary-bright transition-colors"
+                      className="text-foreground font-medium hover:text-primary-bright transition-colors"
                     >
                       {job.title}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Department" detail className="text-muted-foreground">
                     {job.department || "—"}
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Location" detail className="text-muted-foreground">
                     {job.location || "—"}
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Type" detail className="text-muted-foreground">
                     {job.jobType || "—"}
                   </TableCell>
-                  <TableCell className="text-white/50">{job.position}</TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Openings" detail className="text-muted-foreground">{job.position}</TableCell>
+                  <TableCell mobileLabel="Status">
                     <Badge variant={job.isActive ? "default" : "secondary"}>
                       {job.isActive ? "Active" : "Hidden"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right space-x-2">
-                    <Link to={`/cpadmin/careers/${job._id}`}>
-                      <Button variant="ghost" size="sm">
+                  <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to={`/cpadmin/careers/${job._id}`}>
                         <Eye className="size-3.5" />
                         View
-                      </Button>
-                    </Link>
-                    <Link to={`/cpadmin/careers/${job._id}/edit`}>
-                      <Button variant="outline" size="sm">
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={`/cpadmin/careers/${job._id}/edit`}>
                         Edit
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button

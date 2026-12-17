@@ -1,5 +1,5 @@
 import { ApiError, apiFetch } from "~/lib/api.server";
-import { callPortalApi } from "~/lib/portal.server";
+import { callPortalApi, requirePortalUser } from "~/lib/portal.server";
 import type { PortalAttentionSummary, PortalNotification } from "~/lib/types";
 
 /** What the portal's header and sidebar show: the bell and the badge counts. */
@@ -22,17 +22,20 @@ export interface PortalChrome {
  * the bell refreshes without re-running every loader on the page.
  */
 export async function loadPortalChrome(request: Request): Promise<PortalChrome> {
+  const user = await requirePortalUser(request);
   const [notifications, attention] = await Promise.all([
     callPortalApi(request, (accessToken) =>
       apiFetch<PortalNotification[]>("/portal/notifications", { accessToken }),
     ),
     // Badge counts only: a failure here must never take down every portal page.
-    callPortalApi(request, (accessToken) =>
-      apiFetch<PortalAttentionSummary>("/portal/dashboard/attention", { accessToken }),
-    ).catch((err) => {
-      if (err instanceof ApiError) return null;
-      throw err;
-    }),
+    user.role === "employee"
+      ? null
+      : callPortalApi(request, (accessToken) =>
+          apiFetch<PortalAttentionSummary>("/portal/dashboard/attention", { accessToken }),
+        ).catch((err) => {
+          if (err instanceof ApiError) return null;
+          throw err;
+        }),
   ]);
 
   return {

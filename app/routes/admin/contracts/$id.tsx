@@ -1,3 +1,4 @@
+import {useSearchParams} from "react-router";
 import { useEffect, useState } from "react";
 import { Link, useFetcher } from "react-router";
 import { toast } from "sonner";
@@ -93,6 +94,7 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function ContractDetail({ loaderData }: Route.ComponentProps) {
+  const [query]=useSearchParams();
   const { contract, signatureImage, countersignatureImage } = loaderData;
   const org = contract.organization as Organization | undefined;
   const project = typeof contract.project === "object" ? contract.project : undefined;
@@ -107,35 +109,35 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
             ? `${typeLabel} · ${org.name}`
             : `${typeLabel} · ${contract.recipient?.email ?? "No client linked"}`
         }
-        backTo="/cpadmin/contracts"
+        backTo={query.get("from")==="onboarding"&&project?._id?`/cpadmin/client-projects/${project._id}/onboarding`:"/cpadmin/contracts"}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={STATUS_VARIANT[contract.status]}>
               {ADMIN_STATUS_LABEL[contract.status]}
             </Badge>
             {hasSignedCopy(contract) && (
-              <Link to={`/cpadmin/contracts/${contract._id}/signed`}>
-                <Button variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/cpadmin/contracts/${contract._id}/signed`}>
                   <FileCheck2 className="size-3.5" />
                   Signed copy
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
             {contract.status === "accepted" && (
-              <Link to={`/cpadmin/contracts/${contract._id}/certificate`}>
-                <Button variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/cpadmin/contracts/${contract._id}/certificate`}>
                   <Award className="size-3.5" />
                   Certificate
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
             {contract.status === "draft" && (
-              <Link to={`/cpadmin/contracts/${contract._id}/edit`}>
-                <Button variant="outline" size="sm">
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/cpadmin/contracts/${contract._id}/edit`}>
                   <Pencil className="size-3.5" />
                   Edit
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             )}
           </div>
         }
@@ -162,7 +164,7 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
                   {typeof org === "object" && org?._id ? (
                     <Link
                       to={`/cpadmin/organizations/${org._id}`}
-                      className="text-[#0A84FF] hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {org.name}
                     </Link>
@@ -174,7 +176,7 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
                   {project ? (
                     <Link
                       to={`/cpadmin/client-projects/${project._id}`}
-                      className="text-[#0A84FF] hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {project.name}
                     </Link>
@@ -207,7 +209,7 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
                   {contract.documentUrl || contract.hasDocument ? (
                     <Link
                       to={`/cpadmin/contracts/${contract._id}/document`}
-                      className="text-[#0A84FF] hover:underline"
+                      className="text-primary hover:underline"
                     >
                       Download
                     </Link>
@@ -216,9 +218,9 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
                   )}
                 </Row>
                 {contract.documentSha256 && (
-                  <div className="pt-3 border-t border-white/10">
-                    <dt className="text-white/50 mb-1">SHA-256 of the sent file</dt>
-                    <dd className="text-white/40 text-xs break-all font-mono">
+                  <div className="pt-3 border-t border-border">
+                    <dt className="text-muted-foreground mb-1">SHA-256 of the sent file</dt>
+                    <dd className="text-muted-foreground text-xs break-all font-mono">
                       {contract.documentSha256}
                     </dd>
                   </div>
@@ -246,7 +248,7 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
                 }
               />
               {(contract.requiresCountersign || contract.countersignature) && (
-                <div className="pt-6 border-t border-white/10">
+                <div className="pt-6 border-t border-border">
                   <SignatureBlock
                     heading="WebLaud LLC"
                     record={contract.countersignature}
@@ -256,14 +258,14 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
                 </div>
               )}
               {contract.decline && (
-                <div className="pt-6 border-t border-white/10">
-                  <p className="text-sm font-medium text-white">Declined</p>
-                  <p className="text-sm text-white/60 mt-1">
+                <div className="pt-6 border-t border-border">
+                  <p className="text-sm font-medium text-foreground">Declined</p>
+                  <p className="text-sm text-ink-secondary mt-1">
                     {contract.decline.name} on{" "}
                     <LocalTime value={contract.decline.declinedAt} withTime />
                   </p>
                   {contract.decline.reason && (
-                    <p className="mt-2 rounded-lg border border-white/10 bg-white/[0.03] p-3 text-sm text-white/70">
+                    <p className="mt-2 rounded-xl border border-border bg-card shadow-surface p-3 text-sm text-ink-secondary">
                       {contract.decline.reason}
                     </p>
                   )}
@@ -314,7 +316,7 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
               </dl>
 
               {typeof contract.viewCount === "number" && contract.viewCount > 0 && (
-                <p className="mt-3 pt-3 border-t border-white/10 inline-flex items-center gap-1.5 text-xs text-white/40">
+                <p className="mt-3 pt-3 border-t border-border inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   <Eye className="size-3.5" />
                   Opened {contract.viewCount} time
                   {contract.viewCount === 1 ? "" : "s"}
@@ -328,7 +330,7 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
       <p className="mt-6">
         <Link
           to="/cpadmin/contracts"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to documents
         </Link>
@@ -340,8 +342,8 @@ export default function ContractDetail({ loaderData }: Route.ComponentProps) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-white/50 shrink-0">{label}</dt>
-      <dd className="text-white/90 text-right">{children}</dd>
+      <dt className="text-muted-foreground shrink-0">{label}</dt>
+      <dd className="text-foreground text-right">{children}</dd>
     </div>
   );
 }
@@ -360,17 +362,17 @@ function SignatureBlock({
   if (!record) {
     return (
       <div>
-        <p className="text-sm font-medium text-white">{heading}</p>
-        <p className="text-sm text-white/40 mt-1">{emptyText}</p>
+        <p className="text-sm font-medium text-foreground">{heading}</p>
+        <p className="text-sm text-muted-foreground mt-1">{emptyText}</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-sm font-medium text-white">{heading}</p>
+      <p className="text-sm font-medium text-foreground">{heading}</p>
       {image && (
-        <div className="rounded-lg border border-white/10 bg-white/5 p-4 max-w-xs">
+        <div className="rounded-lg border border-border bg-muted p-4 max-w-xs">
           <img src={image} alt={`${record.name}'s signature`} className="max-h-24" />
         </div>
       )}
@@ -389,9 +391,9 @@ function SignatureBlock({
         <Row label="IP address">
           <span className="font-mono text-xs">{record.ip}</span>
         </Row>
-        <div className="pt-3 border-t border-white/10">
-          <dt className="text-white/50 mb-1">User agent</dt>
-          <dd className="text-white/40 text-xs break-all">{record.userAgent}</dd>
+        <div className="pt-3 border-t border-border">
+          <dt className="text-muted-foreground mb-1">User agent</dt>
+          <dd className="text-muted-foreground text-xs break-all">{record.userAgent}</dd>
         </div>
       </dl>
     </div>
@@ -446,7 +448,7 @@ function SendPanel({ contract }: { contract: Contract }) {
         {mode === "portal" ? (
           <fetcher.Form method="post" className="space-y-3">
             <input type="hidden" name="intent" value="send-portal" />
-            <p className="text-sm text-white/50">
+            <p className="text-sm text-muted-foreground">
               Notifies the client admins on this organization. They sign in the
               portal, where the document also appears under Documents.
             </p>
@@ -457,7 +459,7 @@ function SendPanel({ contract }: { contract: Contract }) {
         ) : (
           <fetcher.Form method="post" className="space-y-3">
             <input type="hidden" name="intent" value="send-link" />
-            <p className="text-sm text-white/50">
+            <p className="text-sm text-muted-foreground">
               Emails a private signing link. The recipient needs no account —
               use this for a prospect who isn&apos;t in the portal yet.
             </p>
@@ -540,7 +542,7 @@ function CountersignPanel({ contract }: { contract: Contract }) {
   const typeLabel = documentTypeLabel(contract.type).toLowerCase();
 
   return (
-    <Card className="border-[#0A84FF]/25 bg-[#0A84FF]/[0.05]">
+    <Card className="border-primary/25 bg-primary/[0.05]">
       <CardHeader>
         <CardTitle className="text-base">Countersign for WebLaud LLC</CardTitle>
         <CardDescription>
@@ -584,8 +586,8 @@ function ModeTab({
       className={
         "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed " +
         (active
-          ? "border-[#0A84FF]/40 bg-[#0A84FF]/15 text-white"
-          : "border-white/10 text-white/55 hover:border-white/20 hover:text-white")
+          ? "border-primary/40 bg-primary/15 text-foreground"
+          : "border-border text-muted-foreground hover:border-primary/40 hover:text-foreground")
       }
     >
       {children}

@@ -125,14 +125,13 @@ export default function AdminApplicants({ loaderData }: Route.ComponentProps) {
         title="Applicants"
         description="Applications submitted from /career."
         actions={
-          <a
-            href={`/cpadmin/applicants/export${exportQuery ? `?${exportQuery}` : ""}`}
+          <Button asChild variant="outline">
+            <a href={`/cpadmin/applicants/export${exportQuery ? `?${exportQuery}` : ""}`}
           >
-            <Button variant="outline">
               <Download className="size-4" />
               Export CSV
-            </Button>
-          </a>
+            </a>
+          </Button>
         }
       />
 
@@ -164,11 +163,11 @@ export default function AdminApplicants({ loaderData }: Route.ComponentProps) {
               setFilter("email", e.currentTarget.value.trim());
             }
           }}
-          className="w-full max-w-xs rounded-lg border border-light-black bg-black/40 py-2 px-3 text-sm text-white placeholder:text-white/40 focus:border-primary/50 focus:outline-none transition-colors"
+          className="w-full max-w-xs rounded-lg border border-light-black bg-muted py-2 px-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none transition-colors"
         />
       </div>
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-x-auto">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-x-auto">
         {result.items.length === 0 ? (
           <EmptyState
             icon={ClipboardList}
@@ -178,13 +177,13 @@ export default function AdminApplicants({ loaderData }: Route.ComponentProps) {
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Applicant</TableHead>
-                <TableHead className="text-white/60">Position</TableHead>
-                <TableHead className="text-white/60">Applied</TableHead>
-                <TableHead className="text-white/60">Resume</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Applicant</TableHead>
+                <TableHead className="text-ink-secondary">Position</TableHead>
+                <TableHead className="text-ink-secondary">Applied</TableHead>
+                <TableHead className="text-ink-secondary">Resume</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -192,27 +191,27 @@ export default function AdminApplicants({ loaderData }: Route.ComponentProps) {
                 <TableRow
                   key={applicant._id}
                   className={
-                    "border-white/10 " +
-                    (applicant.status === "new" ? "bg-[#0A84FF]/[0.04]" : "")
+                    "border-border " +
+                    (applicant.status === "new" ? "bg-primary/[0.04]" : "")
                   }
                 >
-                  <TableCell>
+                  <TableCell mobileLabel="Applicant">
                     <Link
                       to={`/cpadmin/applicants/${applicant._id}`}
-                      className="text-white font-medium hover:text-primary-bright transition-colors"
+                      className="text-foreground font-medium hover:text-primary-bright transition-colors"
                     >
                       {applicant.name}
                     </Link>
-                    <div className="text-white/50">{applicant.email}</div>
-                    <div className="text-white/50">{applicant.phone}</div>
+                    <div className="text-muted-foreground">{applicant.email}</div>
+                    <div className="text-muted-foreground">{applicant.phone}</div>
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Position" className="text-muted-foreground">
                     {applicant.careerId?.title ?? "—"}
                   </TableCell>
-                  <TableCell className="text-white/50">
+                  <TableCell mobileLabel="Applied" detail className="text-muted-foreground">
                     <LocalTime value={applicant.createdAt} />
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Resume" detail>
                     {applicant.hasResume ? (
                       // Plain <a>, not <Link>: a resource route returning a
                       // file, which client-side routing can't render.
@@ -221,24 +220,24 @@ export default function AdminApplicants({ loaderData }: Route.ComponentProps) {
                           href={`/cpadmin/applicants/${applicant._id}/resume`}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[#0A84FF] hover:underline"
+                          className="inline-flex items-center gap-1.5 text-primary hover:underline"
                         >
                           <FileText className="size-4" />
                           View
                         </a>
                         <a
                           href={`/cpadmin/applicants/${applicant._id}/resume?download=1`}
-                          className="inline-flex items-center gap-1.5 text-white/60 hover:text-white hover:underline"
+                          className="inline-flex items-center gap-1.5 text-ink-secondary hover:text-foreground hover:underline"
                         >
                           <Download className="size-4" />
                           Download
                         </a>
                       </div>
                     ) : (
-                      <span className="text-white/40">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
-                  <TableCell>
+                  <TableCell mobileLabel="Status">
                     <Select
                       aria-label={`Status for ${applicant.name}`}
                       className="py-1.5 capitalize"
@@ -262,15 +261,15 @@ export default function AdminApplicants({ loaderData }: Route.ComponentProps) {
                       ))}
                     </Select>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell mobileLabel="Actions" className="text-right">
                     {/* "Details", not "View": the Resume column already owns
                         "View" for opening the CV itself. */}
-                    <Link to={`/cpadmin/applicants/${applicant._id}`}>
-                      <Button variant="ghost" size="sm">
+                    <Button asChild variant="ghost" size="sm">
+                      <Link to={`/cpadmin/applicants/${applicant._id}`}>
                         <Eye className="size-3.5" />
                         Details
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}

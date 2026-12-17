@@ -223,7 +223,7 @@ export default function EditInsight({ loaderData }: Route.ComponentProps) {
               {sections.map((key, i) => (
                 <div
                   key={key}
-                  className="space-y-2 border-t border-white/10 pt-3 first:border-0 first:pt-0"
+                  className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0"
                 >
                   <Input
                     name="content.heading"
@@ -256,18 +256,20 @@ export default function EditInsight({ loaderData }: Route.ComponentProps) {
           </Card>
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-white/70">
+        <label className="flex items-center gap-2 text-sm text-ink-secondary">
           <Checkbox name="isActive" defaultChecked={insight.isActive} />
           Published (visible on the site)
         </label>
 
         {actionData?.error && (
-          <p className="text-red-400 text-sm">{actionData.error}</p>
+          <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>
         )}
 
-        <Button type="submit" disabled={isSubmitting}>
+        <div className="form-actions">
+          <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving..." : "Save Changes"}
         </Button>
+        </div>
       </Form>
     </div>
   );

@@ -135,7 +135,7 @@ export default function AdminTeam({ loaderData }: Route.ComponentProps) {
         <ListSearch value={query} onChange={setQuery} placeholder="Search team..." className="mb-4" />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {members.length === 0 ? (
           <EmptyState
             icon={Users}
@@ -151,27 +151,27 @@ export default function AdminTeam({ loaderData }: Route.ComponentProps) {
         ) : (
         <Table>
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="text-white/60">Avatar</TableHead>
-              <TableHead className="text-white/60">Name</TableHead>
-              <TableHead className="text-white/60">Title</TableHead>
-              <TableHead className="text-white/60">Status</TableHead>
-              <TableHead className="text-white/60 text-right">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-ink-secondary">Avatar</TableHead>
+              <TableHead className="text-ink-secondary">Name</TableHead>
+              <TableHead className="text-ink-secondary">Title</TableHead>
+              <TableHead className="text-ink-secondary">Status</TableHead>
+              <TableHead className="text-ink-secondary text-right">
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
-              <TableRow className="border-white/10">
-                <TableCell colSpan={5} className="text-white/40 py-8 text-center">
+              <TableRow className="border-border">
+                <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
                   No team members match "{query}".
                 </TableCell>
               </TableRow>
             )}
             {filtered.map((member) => (
-              <TableRow key={member._id} className="border-white/10">
-                <TableCell>
+              <TableRow key={member._id} className="border-border">
+                <TableCell mobileLabel="Avatar">
                   {member.avatar ? (
                     <img
                       src={member.avatar}
@@ -179,32 +179,32 @@ export default function AdminTeam({ loaderData }: Route.ComponentProps) {
                       className="size-10 rounded-full object-cover"
                     />
                   ) : (
-                    <div className="size-10 rounded-full bg-white/5 flex items-center justify-center">
-                      <UserRound className="size-4 text-white/30" />
+                    <div className="size-10 rounded-full bg-muted flex items-center justify-center">
+                      <UserRound className="size-4 text-muted-foreground" />
                     </div>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell mobileLabel="Name">
                   <Link
                     to={`/cpadmin/team/${member._id}`}
-                    className="text-white font-medium hover:text-primary-bright transition-colors"
+                    className="text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {member.name}
                   </Link>
                 </TableCell>
-                <TableCell className="text-white/50">{member.title}</TableCell>
-                <TableCell>
+                <TableCell mobileLabel="Title" className="text-muted-foreground">{member.title}</TableCell>
+                <TableCell mobileLabel="Status">
                   <Badge variant={member.isActive ? "default" : "secondary"}>
                     {member.isActive ? "Active" : "Hidden"}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Link to={`/cpadmin/team/${member._id}`}>
-                    <Button variant="ghost" size="sm">
+                <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to={`/cpadmin/team/${member._id}`}>
                       <Eye className="size-3.5" />
                       View
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <Button
                     variant="outline"
                     size="sm"
@@ -328,7 +328,7 @@ export default function AdminTeam({ loaderData }: Route.ComponentProps) {
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-sm text-white/70">
+            <label className="flex items-center gap-2 text-sm text-ink-secondary">
               <Checkbox
                 name="isActive"
                 defaultChecked={editingMember?.isActive ?? true}
@@ -337,7 +337,7 @@ export default function AdminTeam({ loaderData }: Route.ComponentProps) {
             </label>
 
             {fetcher.data && "error" in fetcher.data && fetcher.data.error && (
-              <p className="text-red-400 text-sm">{fetcher.data.error}</p>
+              <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>
             )}
 
             <DialogFooter>

@@ -1,0 +1,379 @@
+.work {
+  --line: var(--border);
+  --work-muted: var(--muted-foreground);
+  --blue: var(--color-primary);
+  color: var(--foreground);
+  max-width: 1240px;
+  margin: auto;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+}
+.work h1,
+.work h2,
+.work h3,
+.work p {
+  margin: 0;
+}
+.work h1,
+.work strong,
+.work h2 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.025em;
+  font-weight: 600;
+}
+.work h1 {
+  font-size: clamp(24px, 3vw, 28px);
+  line-height: 1.2;
+}
+.work h2 {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.work h3,
+.work label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.work small,
+.work .muted {
+  font-size: 13px;
+  color: var(--work-muted);
+}
+.work a {
+  color: var(--blue);
+  font-weight: 500;
+}
+.work a:hover {
+  text-decoration: underline;
+}
+.work .bar,
+.work .row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.work .bar {
+  justify-content: space-between;
+}
+.work .stack,
+.work label {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.work label {
+  gap: 6px;
+  color: var(--ink-secondary);
+}
+.work .panel,
+.work .stat {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--surface-shadow);
+  background: var(--card);
+  padding: clamp(14px, 2vw, 24px);
+  min-width: 0;
+}
+.work .stats,
+.work .split,
+.work .pair {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.work .stat strong {
+  display: block;
+  font-size: clamp(21px, 2.4vw, 32px);
+  overflow-wrap: anywhere;
+}
+.work .stat:first-child {
+  background: var(--accent);
+  border-color: var(--border);
+}
+.work .stat:first-child strong {
+  color: var(--accent-foreground);
+}
+.work .section {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.work .section:last-child {
+  padding-bottom: 0;
+}
+.work :is(input:not([type="checkbox"]), select, textarea) {
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: 9px;
+  color: var(--foreground);
+  min-height: 44px;
+  padding: 10px 12px;
+  width: 100%;
+  color-scheme: inherit;
+  font-size: 16px;
+}
+.work textarea {
+  min-height: 128px;
+  resize: vertical;
+  field-sizing: content;
+}
+.work .btn {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--input);
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+}
+.work .btn.primary {
+  color: #fff;
+  background: var(--color-primary-solid);
+  border-color: var(--color-primary-solid);
+}
+.work .btn:hover:not(:disabled) {
+  box-shadow: var(--surface-shadow);
+  border-color: var(--color-primary);
+}
+.work button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.work :is(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.work .chip {
+  font-size: 12px;
+  line-height: 24px;
+  padding: 0 9px;
+  border-radius: 20px;
+  background: var(--muted);
+  color: var(--ink-secondary);
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+.work .submitted,
+.work .ready,
+.work .info {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.work .paid,
+.work .approved,
+.work .success {
+  background: color-mix(in srgb, var(--success-ink) 10%, transparent);
+  color: var(--success-ink);
+}
+.work .returned,
+.work .warn {
+  background: color-mix(in srgb, var(--warning-ink) 10%, transparent);
+  color: var(--warning-ink);
+}
+.work .message {
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-wrap: anywhere;
+}
+.work .calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  text-align: center;
+}
+.work .calendar button {
+  background: var(--muted);
+  border-radius: 9px;
+  padding: 7px 0;
+  cursor: pointer;
+  min-height: 54px;
+  font-size: 13px;
+}
+.work .calendar .off {
+  color: var(--warning-ink);
+}
+.work .calendar button[aria-pressed="true"] {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.work .calendar button[aria-current="date"] {
+  box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+.work .calendar small {
+  font-size: 11px;
+  display: block;
+  color: inherit;
+}
+.work .calendar .returned {
+  background: color-mix(in srgb, var(--warning-ink) 12%, transparent);
+}
+.work .calendar .draft {
+  border: 1px dashed var(--input);
+}
+.work .chart {
+  display: flex;
+  align-items: end;
+  gap: 3px;
+  height: 144px;
+}
+.work .chart > div {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  background: var(--muted);
+}
+.work .chart span {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--color-chart-revenue);
+  border-radius: 4px 4px 0 0;
+}
+.work .chart i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--foreground);
+}
+.work .check {
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 0;
+}
+.work input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.work progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--color-primary);
+}
+.work .sticky-actions {
+  position: sticky;
+  bottom: calc(8px + var(--bottom-inset));
+  padding: 14px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 14px;
+  z-index: 2;
+}
+.work summary {
+  cursor: pointer;
+  color: var(--blue);
+  padding: 6px 0;
+}
+@container workspace (min-width: 850px) {
+  .work .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .work .split {
+    grid-template-columns: 1fr 1.2fr;
+    align-items: start;
+  }
+}
+@container workspace (max-width: 849.98px) {
+  .work .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .work .calendar {
+    gap: 3px;
+  }
+  .work .calendar small {
+    font-size: 11px;
+  }
+  .work .stat {
+    padding: 12px;
+  }
+  .work .row {
+    gap: 7px;
+  }
+  .work .sticky-actions {
+    position: static;
+  }
+}
+/* Preserve seven 44px day targets on narrow phones. */
+@media (max-width: 390px) {
+  .work .panel:has(> .calendar) {
+    margin-inline: clamp(-16px, (100vw - 382px) / 2, 0px);
+    padding-inline: clamp(0px, (100vw - 322px) / 2, 14px);
+  }
+  .work .calendar {
+    gap: 2px;
+  }
+  .work .calendar button:is([aria-pressed="true"], :focus-visible) {
+    outline-offset: -2px;
+  }
+}
+@media (max-width: 350px) {
+  .work .panel:has(> .calendar) {
+    border-inline: 0;
+    border-radius: 0;
+  }
+  .work .panel:has(> .calendar) > :not(.calendar) {
+    padding-inline: 16px;
+  }
+}
+@media print {
+  body:has(.work) :is(header, aside, nav, button, .no-print) {
+    display: none !important;
+  }
+  body:has(.work) * {
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    border-color: #ddd !important;
+    overflow: visible !important;
+  }
+  body:has(.work) main {
+    height: auto !important;
+    padding: 0 !important;
+  }
+}
+
+.work .error {
+  background: color-mix(in srgb, var(--danger-ink) 10%, transparent);
+  color: var(--danger-ink);
+}
+.work .row > *,
+.work .bar > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.work .btn {
+  min-width: 44px;
+}
+.work .calendar button {
+  overflow-wrap: normal;
+}
+.work .btn.primary:hover:not(:disabled) {
+  background: var(--color-primary-solid-hover);
+}
+.work :is(th, td) {
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+@container workspace (max-width:540px) {
+  .work .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .work .stats {
+    gap: 10px;
+  }
+  .work .stat strong {
+    font-size: 20px;
+  }
+  .work .calendar small {
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+}

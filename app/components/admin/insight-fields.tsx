@@ -53,7 +53,7 @@ export function InsightImageFields({ prefix, id, image }: {
   image?: InsightImage | null;
 }) {
   return (
-    <fieldset className="grid gap-3 rounded-lg border border-white/10 p-3 sm:grid-cols-2">
+    <fieldset className="grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
       <legend className="px-1 text-sm font-medium">{id === "cover" ? "Cover image" : "Section image"}</legend>
       {([
         ["url", "Image URL"],

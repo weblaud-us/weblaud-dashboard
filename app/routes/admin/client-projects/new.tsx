@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router";
 import { Form, redirect, useActionData, useNavigation } from "react-router";
 import type { Route } from "./+types/new";
 import { apiFetch, ApiError } from "~/lib/api.server";
@@ -45,20 +46,26 @@ export async function action({ request }: Route.ActionArgs) {
   const body = parseClientProjectForm(formData);
 
   try {
-    await callAdminApi(request, (accessToken) =>
-      apiFetch("/client-projects", { method: "POST", accessToken, body }),
+    const key = String(formData.get("conversion") ?? "");
+    if (key && !/^(contact|estimates|audits)-[a-f0-9]{24}$/.test(key))
+      return { error: "Invalid conversion." };
+    const project = await callAdminApi(request, (accessToken) =>
+      apiFetch<{ _id: string }>(
+        key ? `/onboarding/conversions/${key}/project` : "/client-projects",
+        { method: "POST", accessToken, body },
+      ),
     );
+    throw redirect(`/cpadmin/client-projects/${project._id}/onboarding`);
   } catch (err) {
     if (err instanceof Response) throw err;
     if (err instanceof ApiError) return { error: err.message };
     return { error: "Something went wrong. Please try again." };
   }
-
-  throw redirect("/cpadmin/client-projects");
 }
 
 export default function NewClientProject({ loaderData }: Route.ComponentProps) {
   const { organizations, staff } = loaderData;
+  const [params] = useSearchParams();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
@@ -72,7 +79,16 @@ export default function NewClientProject({ loaderData }: Route.ComponentProps) {
       />
 
       <Form method="post">
+        {params.get("conversion") && (
+          <>
+            <input type="hidden" name="conversion" value={params.get("conversion")!} />
+            <p className="text-sm rounded-lg bg-accent p-4 mb-5">
+              Client linked. Set up the project now or return from Today.
+            </p>
+          </>
+        )}
         <ClientProjectForm
+          initialOrganization={params.get("organization") ?? undefined}
           organizations={organizations}
           staff={staff}
           submitLabel="Create Project"

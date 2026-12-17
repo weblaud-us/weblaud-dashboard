@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { Link, useFetcher } from "react-router";
+import { RecordFilters, useAttentionFilter } from "~/components/admin/attention-filter";
+import { matchesSearch, attentionFilters } from "~/lib/attention";
+import { Link } from "react-router";
 import type { Route } from "./+types/index";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
@@ -8,8 +9,8 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { EmptyState } from "~/components/admin/empty-state";
-import { ListSearch } from "~/components/admin/list-search";
-import { Receipt, Plus, Send, CheckCircle2, Ban, Download } from "lucide-react";
+import { InvoiceActions } from "~/components/admin/invoice-actions";
+import { Receipt, Plus } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -53,16 +54,12 @@ export async function action({ request }: Route.ActionArgs) {
   }
 }
 
-const STATUS_LABEL: Record<Invoice["status"], string> = {
-  draft: "Draft",
-  sent: "Sent",
-  paid: "Paid",
-  partially_paid: "Partially paid",
-  overdue: "Overdue",
-  void: "Void",
-};
+const STATUS_LABEL = attentionFilters["invoices"];
 
-const STATUS_VARIANT: Record<Invoice["status"], "default" | "secondary" | "outline" | "destructive"> = {
+const STATUS_VARIANT: Record<
+  Invoice["status"],
+  "default" | "secondary" | "outline" | "destructive"
+> = {
   draft: "secondary",
   sent: "outline",
   paid: "default",
@@ -71,58 +68,21 @@ const STATUS_VARIANT: Record<Invoice["status"], "default" | "secondary" | "outli
   void: "destructive",
 };
 
-function RowActions({ invoice }: { invoice: Invoice }) {
-  const fetcher = useFetcher();
-  const isBusy = fetcher.state !== "idle";
-  const canSettle = invoice.status === "sent" || invoice.status === "overdue";
-
-  return (
-    <div className="flex items-center justify-end gap-2">
-      <a href={`/cpadmin/invoices/${invoice._id}/pdf`} target="_blank" rel="noreferrer">
-        <Button type="button" size="sm" variant="ghost" title="View PDF">
-          <Download className="size-3.5" />
-        </Button>
-      </a>
-      {invoice.status === "draft" && (
-        <fetcher.Form method="post">
-          <input type="hidden" name="intent" value="send" />
-          <input type="hidden" name="id" value={invoice._id} />
-          <Button type="submit" size="sm" variant="outline" disabled={isBusy}>
-            <Send className="size-3.5" />
-            Send
-          </Button>
-        </fetcher.Form>
-      )}
-      {canSettle && (
-        <fetcher.Form method="post">
-          <input type="hidden" name="intent" value="mark-paid" />
-          <input type="hidden" name="id" value={invoice._id} />
-          <Button type="submit" size="sm" variant="outline" disabled={isBusy}>
-            <CheckCircle2 className="size-3.5" />
-            Mark paid
-          </Button>
-        </fetcher.Form>
-      )}
-      {invoice.status !== "paid" && invoice.status !== "void" && (
-        <fetcher.Form method="post">
-          <input type="hidden" name="intent" value="void" />
-          <input type="hidden" name="id" value={invoice._id} />
-          <Button type="submit" size="sm" variant="destructive" disabled={isBusy}>
-            <Ban className="size-3.5" />
-            Void
-          </Button>
-        </fetcher.Form>
-      )}
-    </div>
-  );
-}
-
 export default function AdminInvoicesIndex({ loaderData }: Route.ComponentProps) {
   const { invoices } = loaderData;
-  const [query, setQuery] = useState("");
-  const filtered = invoices.filter(
-    (inv) => inv.number.toLowerCase().includes(query.toLowerCase()),
-  );
+  const filters = useAttentionFilter("invoices");
+  const { query, status } = filters;
+  const filtered = invoices
+    .filter((item) => !status || item.status === status)
+    .filter((inv) =>
+      matchesSearch(
+        query,
+        inv.number,
+        inv.billToName,
+        typeof inv.project === "object" ? inv.project?.name : null,
+        typeof inv.organization === "object" ? inv.organization?.name : null,
+      ),
+    );
 
   return (
     <div>
@@ -130,51 +90,56 @@ export default function AdminInvoicesIndex({ loaderData }: Route.ComponentProps)
         title="Invoices"
         description="Bill clients and track payment status."
         actions={
-          <Link to="/cpadmin/invoices/new">
-            <Button>
+          <Button asChild>
+            <Link to="/cpadmin/invoices/new">
               <Plus className="size-4" />
               New Invoice
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
       {invoices.length > 0 && (
-        <ListSearch value={query} onChange={setQuery} placeholder="Search invoice numbers..." className="mb-4" />
+        <RecordFilters
+          filters={filters}
+          placeholder="Invoice, project or client"
+          shown={filtered.length}
+          total={invoices.length}
+        />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {invoices.length === 0 ? (
           <EmptyState
             icon={Receipt}
             title="No invoices yet"
             description="Create an invoice once a project is underway."
             action={
-              <Link to="/cpadmin/invoices/new">
-                <Button size="sm">
+              <Button asChild size="sm">
+                <Link to="/cpadmin/invoices/new">
                   <Plus className="size-4" />
                   New Invoice
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Number</TableHead>
-                <TableHead className="text-white/60">Organization</TableHead>
-                <TableHead className="text-white/60">Project</TableHead>
-                <TableHead className="text-white/60">Total</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Number</TableHead>
+                <TableHead className="text-ink-secondary">Organization</TableHead>
+                <TableHead className="text-ink-secondary">Project</TableHead>
+                <TableHead className="text-ink-secondary">Total</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
-                  <TableCell colSpan={6} className="text-white/40 py-8 text-center">
-                    No invoices match "{query}".
+                <TableRow className="border-border">
+                  <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
+                    No results match these filters.
                   </TableCell>
                 </TableRow>
               )}
@@ -182,24 +147,35 @@ export default function AdminInvoicesIndex({ loaderData }: Route.ComponentProps)
                 const org = invoice.organization as Organization;
                 const project = invoice.project as ClientProject;
                 return (
-                  <TableRow key={invoice._id} className="border-white/10">
-                    <TableCell className="text-white font-medium">
-                      <Link to={`/cpadmin/invoices/${invoice._id}`} className="hover:text-[#0A84FF] transition-colors">
+                  <TableRow key={invoice._id} className="border-border">
+                    <TableCell mobileLabel="Number" className="text-foreground font-medium">
+                      <Link
+                        to={`/cpadmin/invoices/${invoice._id}`}
+                        className="hover:text-primary transition-colors"
+                      >
                         {invoice.number}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-white/50">{org?.name ?? "—"}</TableCell>
-                    <TableCell className="text-white/50">{project?.name ?? "—"}</TableCell>
-                    <TableCell className="text-white/70">
-                      {invoice.total.toFixed(2)} {invoice.currency}
+                    <TableCell mobileLabel="Organization" className="text-muted-foreground">
+                      {org?.name ?? "—"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell mobileLabel="Project" detail className="text-muted-foreground">
+                      {project?.name ?? "—"}
+                    </TableCell>
+                    <TableCell mobileLabel="Total" className="text-ink-secondary">
+                      {invoice.total.toLocaleString("en-US", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      {invoice.currency}
+                    </TableCell>
+                    <TableCell mobileLabel="Status">
                       <Badge variant={STATUS_VARIANT[invoice.status]}>
                         {STATUS_LABEL[invoice.status]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <RowActions invoice={invoice} />
+                    <TableCell mobileLabel="Actions" className="text-right">
+                      <InvoiceActions invoice={invoice} />
                     </TableCell>
                   </TableRow>
                 );

@@ -67,10 +67,10 @@ export function MilestonesEditor({
     <div className="space-y-3">
       <input type="hidden" name={name} value={JSON.stringify(payload)} />
 
-      {rows.length === 0 && <p className="text-xs text-white/40">No milestones yet.</p>}
+      {rows.length === 0 && <p className="text-xs text-muted-foreground">No milestones yet.</p>}
 
       {rows.map((row, index) => (
-        <div key={index} className="flex flex-col sm:flex-row sm:items-end gap-2 rounded-lg border border-white/10 p-3">
+        <div key={index} className="flex flex-col sm:flex-row sm:items-end gap-2 rounded-lg border border-border p-3">
           <div className="flex-1 space-y-1.5">
             <Label htmlFor={`milestone-title-${index}`} className="text-xs">
               Title

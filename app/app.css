@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "./styles/theme.css";
+@import "./styles/dashboard.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dashboard (&:where(html[data-dashboard] *));
+@custom-variant dark (&:is(.dark *, html[data-dashboard][data-theme="dark"] *));
 /* Scroll-pinned homepage sections. Keep in sync with PIN_QUERY in
    hooks/useScrollSteps.ts. 560px tall covers laptops once the taskbar and
    browser chrome are taken off (a 1366x768 screen leaves about 620px).

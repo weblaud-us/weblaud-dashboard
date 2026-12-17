@@ -74,11 +74,11 @@ export default function ApprovalDetail({ loaderData }: Route.ComponentProps) {
               <CardDescription>What the PM asked the client to sign off on.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-white/70 whitespace-pre-wrap">
+              <p className="text-sm text-ink-secondary whitespace-pre-wrap">
                 {approval.description || "No description provided."}
               </p>
-              <div className="flex items-center gap-2 pt-2 border-t border-white/10 text-sm">
-                <span className="text-white/50">Subject type</span>
+              <div className="flex items-center gap-2 pt-2 border-t border-border text-sm">
+                <span className="text-muted-foreground">Subject type</span>
                 <Badge variant="secondary">{SUBJECT_LABEL[approval.subjectType]}</Badge>
               </div>
             </CardContent>
@@ -91,11 +91,11 @@ export default function ApprovalDetail({ loaderData }: Route.ComponentProps) {
             </CardHeader>
             <CardContent>
               {approval.status === "pending" ? (
-                <p className="text-sm text-white/40">Still waiting on the client.</p>
+                <p className="text-sm text-muted-foreground">Still waiting on the client.</p>
               ) : (
                 <dl className="space-y-3 text-sm">
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Outcome</dt>
+                    <dt className="text-muted-foreground">Outcome</dt>
                     <dd>
                       <Badge variant={STATUS_VARIANT[approval.status]}>
                         {STATUS_LABEL[approval.status]}
@@ -103,21 +103,21 @@ export default function ApprovalDetail({ loaderData }: Route.ComponentProps) {
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Decided by</dt>
-                    <dd className="text-white/90">{personName(approval.decidedBy)}</dd>
+                    <dt className="text-muted-foreground">Decided by</dt>
+                    <dd className="text-foreground">{personName(approval.decidedBy)}</dd>
                   </div>
                   {approval.decidedAt && (
                     <div className="flex justify-between gap-4">
-                      <dt className="text-white/50">Decided at</dt>
-                      <dd className="text-white/90">
+                      <dt className="text-muted-foreground">Decided at</dt>
+                      <dd className="text-foreground">
                         <LocalTime value={approval.decidedAt} withTime />
                       </dd>
                     </div>
                   )}
                   {approval.comment && (
-                    <div className="pt-3 border-t border-white/10">
-                      <dt className="text-white/50 mb-1">Comment</dt>
-                      <dd className="text-white/70 whitespace-pre-wrap">{approval.comment}</dd>
+                    <div className="pt-3 border-t border-border">
+                      <dt className="text-muted-foreground mb-1">Comment</dt>
+                      <dd className="text-ink-secondary whitespace-pre-wrap">{approval.comment}</dd>
                     </div>
                   )}
                 </dl>
@@ -136,14 +136,14 @@ export default function ApprovalDetail({ loaderData }: Route.ComponentProps) {
                 <>
                   <Link
                     to={`/cpadmin/client-projects/${project._id}`}
-                    className="block text-white font-medium hover:text-primary-bright transition-colors"
+                    className="block text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {project.name}
                   </Link>
-                  {orgName && <p className="text-white/50">{orgName}</p>}
+                  {orgName && <p className="text-muted-foreground">{orgName}</p>}
                 </>
               ) : (
-                <p className="text-white/40">—</p>
+                <p className="text-muted-foreground">—</p>
               )}
             </CardContent>
           </Card>
@@ -155,12 +155,12 @@ export default function ApprovalDetail({ loaderData }: Route.ComponentProps) {
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <dt className="text-white/50">By</dt>
-                  <dd className="text-white/90">{personName(approval.requestedBy)}</dd>
+                  <dt className="text-muted-foreground">By</dt>
+                  <dd className="text-foreground">{personName(approval.requestedBy)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">On</dt>
-                  <dd className="text-white/90"><LocalTime value={approval.createdAt} /></dd>
+                  <dt className="text-muted-foreground">On</dt>
+                  <dd className="text-foreground"><LocalTime value={approval.createdAt} /></dd>
                 </div>
               </dl>
             </CardContent>
@@ -171,7 +171,7 @@ export default function ApprovalDetail({ loaderData }: Route.ComponentProps) {
       <p className="mt-6">
         <Link
           to="/cpadmin/approvals"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to approvals
         </Link>

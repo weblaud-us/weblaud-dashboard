@@ -54,18 +54,18 @@ export default function SentryTest({ loaderData }: Route.ComponentProps) {
         description="Sends a deliberate error to Sentry so you can check reporting works."
       />
 
-      <p className="text-sm text-white/60 mb-6">
+      <p className="text-sm text-ink-secondary mb-6">
         Website monitoring is{" "}
-        <strong className={siteMonitoringOn ? "text-emerald-400" : "text-amber-400"}>
+        <strong className={siteMonitoringOn ? "text-success-ink" : "text-warning-ink"}>
           {siteMonitoringOn ? "on" : "off (SENTRY_DSN is not set in the website's .env)"}
         </strong>
         . The backend has its own SENTRY_DSN in its .env.
       </p>
 
       <div className="space-y-4">
-        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
-          <h2 className="text-sm font-medium text-white">Website</h2>
-          <p className="text-sm text-white/50 mt-1 mb-3">
+        <section className="rounded-xl border border-border bg-card shadow-surface p-5">
+          <h2 className="text-sm font-medium text-foreground">Website</h2>
+          <p className="text-sm text-muted-foreground mt-1 mb-3">
             Shows the error page a visitor would see. With monitoring on, it says the team has been notified.
           </p>
           <form method="post">
@@ -76,9 +76,9 @@ export default function SentryTest({ loaderData }: Route.ComponentProps) {
           </form>
         </section>
 
-        <section className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
-          <h2 className="text-sm font-medium text-white">Backend (API)</h2>
-          <p className="text-sm text-white/50 mt-1 mb-3">Asks the API to fail on purpose.</p>
+        <section className="rounded-xl border border-border bg-card shadow-surface p-5">
+          <h2 className="text-sm font-medium text-foreground">Backend (API)</h2>
+          <p className="text-sm text-muted-foreground mt-1 mb-3">Asks the API to fail on purpose.</p>
           <backend.Form method="post">
             <input type="hidden" name="intent" value="backend" />
             <Button type="submit" size="sm" disabled={backend.state !== "idle"}>
@@ -86,7 +86,7 @@ export default function SentryTest({ loaderData }: Route.ComponentProps) {
             </Button>
           </backend.Form>
           {backend.data?.message && (
-            <p role="status" className="text-sm text-white/70 mt-3">
+            <p role="status" className="text-sm text-ink-secondary mt-3">
               {backend.data.message}
             </p>
           )}

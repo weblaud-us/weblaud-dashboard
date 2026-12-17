@@ -13,7 +13,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   return new Response(res.body, {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename=contract-${params.id}-certificate.pdf`,
+      "Content-Disposition": `inline; filename=WebLaud-Certificate-${params.id}.pdf`,
       "Cache-Control": "no-store",
     },
   });

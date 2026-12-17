@@ -114,7 +114,7 @@ export function CareerFormFields({ career }: CareerFormFieldsProps) {
                 defaultValue={career?.slug}
                 placeholder="ui-ux-designer"
               />
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-muted-foreground">
                 {career
                   ? "Changing this changes the public /career URL."
                   : "Leave blank to generate it from the title."}
@@ -223,7 +223,7 @@ export function CareerFormFields({ career }: CareerFormFieldsProps) {
         </CardContent>
       </Card>
 
-      <label className="flex items-center gap-2 text-sm text-white/70">
+      <label className="flex items-center gap-2 text-sm text-ink-secondary">
         <Checkbox name="isActive" defaultChecked={career?.isActive ?? true} />
         Published (visible on /career)
       </label>

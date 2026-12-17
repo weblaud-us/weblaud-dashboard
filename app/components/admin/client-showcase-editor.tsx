@@ -61,10 +61,10 @@ interface ProjectRow extends ShowcaseProject {
 }
 
 const HIGHLIGHT_SLOTS = 3;
-const hintClass = "text-xs leading-relaxed text-white/55";
+const hintClass = "text-xs leading-relaxed text-muted-foreground";
 
 function Optional() {
-  return <span className="ml-1.5 text-xs font-normal text-white/45">Optional</span>;
+  return <span className="ml-1.5 text-xs font-normal text-muted-foreground">Optional</span>;
 }
 
 function Section({ title, description, action, children }: {
@@ -77,8 +77,8 @@ function Section({ title, description, action, children }: {
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-white">{title}</h3>
-          {description && <p className="mt-0.5 text-sm text-white/60">{description}</p>}
+          <h3 className="text-base font-semibold text-foreground">{title}</h3>
+          {description && <p className="mt-0.5 text-sm text-ink-secondary">{description}</p>}
         </div>
         {action}
       </div>
@@ -165,7 +165,7 @@ function ImageField({ id, label, hint, savedUrl, valueName, fileName, maxSide, s
 
   return (
     <div className={cn("space-y-2", isLogo && "w-36 shrink-0")}>
-      <p className="text-sm font-medium text-white">
+      <p className="text-sm font-medium text-foreground">
         {label}
         <Optional />
       </p>
@@ -179,9 +179,9 @@ function ImageField({ id, label, hint, savedUrl, valueName, fileName, maxSide, s
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "group relative flex cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-white/20 bg-black/30 transition-colors hover:border-primary/60 has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30",
+          "group relative flex cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-dashed border-border bg-muted transition-colors hover:border-primary/60 has-[:focus-visible]:border-primary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30",
           isLogo ? "size-36" : "aspect-[16/10] w-full",
-          shown && "border-solid border-white/10",
+          shown && "border-solid border-border",
           dragging && "border-primary bg-primary/10",
         )}
       >
@@ -206,8 +206,8 @@ function ImageField({ id, label, hint, savedUrl, valueName, fileName, maxSide, s
             </span>
           </>
         ) : (
-          <span className="flex flex-col items-center gap-1.5 px-3 text-center text-xs text-white/60">
-            <ImagePlus className="size-6 text-white/50" aria-hidden />
+          <span className="flex flex-col items-center gap-1.5 px-3 text-center text-xs text-ink-secondary">
+            <ImagePlus className="size-6 text-muted-foreground" aria-hidden />
             {preparing ? "Preparing…" : removed ? "Removed when you save" : "Click or drop an image"}
           </span>
         )}
@@ -215,24 +215,24 @@ function ImageField({ id, label, hint, savedUrl, valueName, fileName, maxSide, s
       </label>
 
       <div className="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-        {preview && <span className="text-emerald-400">New, uploads when you save</span>}
+        {preview && <span className="text-success-ink">New, uploads when you save</span>}
         {preview && (
-          <button type="button" onClick={clearSelection} className="font-medium text-white/70 hover:text-white">
+          <button type="button" onClick={clearSelection} className="font-medium text-ink-secondary hover:text-foreground">
             Undo
           </button>
         )}
         {!preview && savedUrl && !removed && (
-          <button type="button" onClick={() => setRemoved(true)} className="font-medium text-white/70 hover:text-red-400">
+          <button type="button" onClick={() => setRemoved(true)} className="font-medium text-ink-secondary hover:text-danger-ink">
             Remove
           </button>
         )}
         {!preview && removed && (
-          <button type="button" onClick={() => setRemoved(false)} className="font-medium text-white/70 hover:text-white">
+          <button type="button" onClick={() => setRemoved(false)} className="font-medium text-ink-secondary hover:text-foreground">
             Undo remove
           </button>
         )}
       </div>
-      {error ? <p role="alert" className="text-xs text-red-400">{error}</p> : <p className={hintClass}>{hint}</p>}
+      {error ? <p role="alert" className="text-xs text-danger-ink">{error}</p> : <p className={hintClass}>{hint}</p>}
     </div>
   );
 }
@@ -249,11 +249,11 @@ function ProjectFields({ project, index, onRemove }: {
   const heading = title.trim() || `Project ${index + 1}`;
 
   return (
-    <article className="min-w-0 rounded-xl border border-white/10 bg-white/[0.02]" aria-label={heading}>
+    <article className="min-w-0 rounded-xl border border-border bg-card shadow-surface" aria-label={heading}>
       <input type="hidden" name="project" value={key} />
-      <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
-        <h4 className="min-w-0 truncate text-sm font-medium text-white">
-          <span className="text-white/45">Project {index + 1}</span>
+      <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+        <h4 className="min-w-0 truncate text-sm font-medium text-foreground">
+          <span className="text-muted-foreground">Project {index + 1}</span>
           {title.trim() && <span> · {title.trim()}</span>}
         </h4>
         <Button
@@ -261,7 +261,7 @@ function ProjectFields({ project, index, onRemove }: {
           variant="ghost"
           size="sm"
           onClick={onRemove}
-          className="shrink-0 text-white/60 hover:text-red-400"
+          className="shrink-0 text-ink-secondary hover:text-danger-ink"
         >
           <Trash2 className="size-4" aria-hidden />
           Remove project
@@ -284,7 +284,7 @@ function ProjectFields({ project, index, onRemove }: {
           <div className="space-y-2">
             <Label htmlFor={`project-contribution-${key}`}>
               Our role
-              <span className="ml-1.5 text-xs font-normal text-white/45">Shown first on the card</span>
+              <span className="ml-1.5 text-xs font-normal text-muted-foreground">Shown first on the card</span>
             </Label>
             <Textarea
               id={`project-contribution-${key}`}
@@ -334,9 +334,9 @@ function ProjectFields({ project, index, onRemove }: {
         </div>
       </div>
 
-      <div className="space-y-5 border-t border-white/10 p-4">
+      <div className="space-y-5 border-t border-border p-4">
         <fieldset className="min-w-0 space-y-2">
-          <legend className="text-sm font-medium text-white">
+          <legend className="text-sm font-medium text-foreground">
             Proof points
             <Optional />
           </legend>
@@ -356,7 +356,7 @@ function ProjectFields({ project, index, onRemove }: {
         </fieldset>
 
         <fieldset className="min-w-0 space-y-2">
-          <legend className="text-sm font-medium text-white">Links</legend>
+          <legend className="text-sm font-medium text-foreground">Links</legend>
           {links.length === 0 && <p className={hintClass}>Add the website or the app store page so visitors can try it.</p>}
           {links.map((link, linkIndex) => (
             <div key={link.key} className="grid items-center gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
@@ -382,7 +382,7 @@ function ProjectFields({ project, index, onRemove }: {
                 size="icon"
                 onClick={() => setLinks((rows) => rows.filter((row) => row.key !== link.key))}
                 aria-label={`Remove link ${linkIndex + 1} from ${heading}`}
-                className="justify-self-end text-white/60 hover:text-red-400"
+                className="justify-self-end text-ink-secondary hover:text-danger-ink"
               >
                 <X className="size-4" />
               </Button>
@@ -452,7 +452,7 @@ export function ClientShowcaseEditor({ client, onClose }: {
           document.getElementById("showcase-client-name")?.focus();
         }}
       >
-        <DialogHeader className="border-b border-white/10 px-5 py-4 pr-12 sm:px-6">
+        <DialogHeader className="border-b border-border px-5 py-4 pr-12 sm:px-6">
           <DialogTitle>{client ? `Edit ${client.name}` : "Add client"}</DialogTitle>
           <DialogDescription>
             {client ? "Changes go live on /clients when you save a published entry." : "New clients are saved as drafts."}
@@ -484,7 +484,7 @@ export function ClientShowcaseEditor({ client, onClose }: {
                   </div>
                   {client && (
                     <fieldset className="space-y-2">
-                      <legend className="text-sm font-medium text-white">Visibility</legend>
+                      <legend className="text-sm font-medium text-foreground">Visibility</legend>
                       <div className="grid grid-cols-2 gap-2 sm:max-w-sm">
                         {([
                           ["draft", "Draft", "Hidden from /clients"],
@@ -492,9 +492,9 @@ export function ClientShowcaseEditor({ client, onClose }: {
                         ] as const).map(([value, title, note]) => (
                           <label
                             key={value}
-                            className="flex cursor-pointer flex-col rounded-lg border border-white/15 px-3 py-2 transition-colors hover:border-white/30 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40"
+                            className="flex cursor-pointer flex-col rounded-lg border border-border px-3 py-2 transition-colors hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40"
                           >
-                            <span className="flex items-center gap-2 text-sm font-medium text-white">
+                            <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                               <input
                                 type="radio"
                                 name="status"
@@ -504,7 +504,7 @@ export function ClientShowcaseEditor({ client, onClose }: {
                               />
                               {title}
                             </span>
-                            <span className="pl-5.5 text-xs text-white/55">{note}</span>
+                            <span className="pl-5.5 text-xs text-muted-foreground">{note}</span>
                           </label>
                         ))}
                       </div>
@@ -525,7 +525,7 @@ export function ClientShowcaseEditor({ client, onClose }: {
               }
             >
               {projects.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-white/15 px-4 py-6 text-center text-sm text-white/60">
+                <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-ink-secondary">
                   No projects yet. A client needs at least one project before it can be published.
                 </p>
               ) : (
@@ -546,7 +546,7 @@ export function ClientShowcaseEditor({ client, onClose }: {
               title="Client quote"
               description="Only a real quote the client approved. It needs the person’s name to be published."
             >
-              <div className="space-y-4 rounded-xl border border-white/10 bg-white/[0.02] p-4">
+              <div className="space-y-4 rounded-xl border border-border bg-card shadow-surface p-4">
                 <div className="space-y-2">
                   <Label htmlFor="showcase-quote-text">
                     Quote
@@ -575,10 +575,10 @@ export function ClientShowcaseEditor({ client, onClose }: {
             </Section>
           </div>
 
-          <div className="flex flex-col gap-3 border-t border-white/10 bg-background px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-col gap-3 border-t border-border bg-background px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p
               role={fetcher.data?.error ? "alert" : undefined}
-              className={cn("min-w-0 text-sm", fetcher.data?.error ? "text-red-400" : "hidden text-white/50 sm:block")}
+              className={cn("min-w-0 text-sm", fetcher.data?.error ? "text-danger-ink" : "hidden text-muted-foreground sm:block")}
             >
               {fetcher.data?.error ?? (saving ? "Uploading images and saving…" : "Nothing changes until you save.")}
             </p>

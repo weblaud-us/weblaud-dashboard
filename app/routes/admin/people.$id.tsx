@@ -1,17 +1,21 @@
+import { EmploymentPanel } from "~/components/admin/employment";
+import { requireAdminUser } from "~/lib/session.server";
+import { read, field, send, segment, context } from "~/lib/work.server";
+import type { Profile } from "~/lib/work";
 import { Link } from "react-router";
 import type { Route } from "./+types/people.$id";
 import { apiFetch } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
-import type { EmailPreferences, Organization, OrgRole, PlatformRole, PortalUser } from "~/lib/types";
+import type {
+  EmailPreferences,
+  Organization,
+  OrgRole,
+  PlatformRole,
+  PortalUser,
+} from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { AdminPageHeader } from "~/components/admin/page-header";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -25,10 +29,56 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       apiFetch<Organization[]>("/organizations", { accessToken }),
     ),
   ]);
-  return { person, organizations };
+  const admin = await requireAdminUser(request);
+  const eligible = ["admin", "manager", "employee"].includes(person.role);
+  const employment = eligible
+    ? await read<{ profile: Profile | null }>(
+        request,
+        "/users/" + segment(params.id) + "/employment",
+      )
+    : null;
+  return {
+    person,
+    organizations,
+    employment,
+    canGrant: !!admin.isPartner && admin._id !== person._id,
+    today: (await context(request)).today,
+  };
 }
 
+export async function action({ request, params }: Route.ActionArgs) {
+  const f = await request.formData(),
+    id = segment(params.id),
+    act = field(f, "action");
+  if (act === "partner")
+    return send(request, "PATCH", "/finance/access/" + id, {
+      isPartner: field(f, "grant") === "true",
+    });
+  const salary = f.has("package")
+    ? {
+        basic: Number(field(f, "basic")),
+        houseRent: Number(field(f, "houseRent")),
+        otherBenefits: Number(field(f, "otherBenefits")),
+      }
+    : null;
+  const terms = f.has("terms")
+    ? {
+        effectiveMonth: field(f, "effectiveMonth"),
+        employmentType: field(f, "employmentType"),
+        salary,
+      }
+    : undefined;
+  return send(request, "PUT", "/users/" + id + "/employment", {
+    startDate: field(f, "startDate"),
+    endDate: field(f, "endDate") || null,
+    firstPayrollMonth: field(f, "firstPayrollMonth"),
+    revision: Number(field(f, "revision")),
+    terms,
+    preview: act === "preview",
+  });
+}
 const ROLE_LABEL: Record<PlatformRole, string> = {
+  employee: "Employee",
   admin: "Admin",
   manager: "Staff (PM / team)",
   editor: "Editor",
@@ -67,12 +117,21 @@ export default function PersonDetail({ loaderData }: Route.ComponentProps) {
         actions={
           <div className="flex items-center gap-2">
             <Badge variant={person.isActive ? "default" : "secondary"}>
-              {person.isActive ? "Active" : "Invited"}
+              {person.isActive ? "Active" : person.hasActivated ? "Inactive" : "Invited"}
             </Badge>
           </div>
         }
       />
 
+      {loaderData.employment && (
+        <EmploymentPanel
+          key={loaderData.employment.profile?.revision ?? 0}
+          profile={loaderData.employment.profile}
+          person={person}
+          canGrant={loaderData.canGrant}
+          today={loaderData.today}
+        />
+      )}
       <div className="grid gap-6 lg:grid-cols-3 items-start">
         <div className="lg:col-span-2 space-y-6">
           <Card>
@@ -83,28 +142,28 @@ export default function PersonDetail({ loaderData }: Route.ComponentProps) {
             <CardContent>
               <dl className="space-y-3 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Email</dt>
-                  <dd className="text-white/90">{person.email}</dd>
+                  <dt className="text-muted-foreground">Email</dt>
+                  <dd className="text-foreground">{person.email}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Role</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Role</dt>
+                  <dd className="text-foreground">
                     {ROLE_LABEL[person.role]}
                     {person.role === "user" && person.orgRole && (
-                      <span className="text-white/40"> · {ORG_ROLE_LABEL[person.orgRole]}</span>
+                      <span className="text-muted-foreground"> · {ORG_ROLE_LABEL[person.orgRole]}</span>
                     )}
                   </dd>
                 </div>
                 {person.title && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Title</dt>
-                    <dd className="text-white/90">{person.title}</dd>
+                    <dt className="text-muted-foreground">Title</dt>
+                    <dd className="text-foreground">{person.title}</dd>
                   </div>
                 )}
                 {person.phone && (
                   <div className="flex justify-between gap-4">
-                    <dt className="text-white/50">Phone</dt>
-                    <dd className="text-white/90">{person.phone}</dd>
+                    <dt className="text-muted-foreground">Phone</dt>
+                    <dd className="text-foreground">{person.phone}</dd>
                   </div>
                 )}
               </dl>
@@ -123,16 +182,16 @@ export default function PersonDetail({ loaderData }: Route.ComponentProps) {
                 (Object.keys(EMAIL_PREF_LABEL) as (keyof EmailPreferences)[]).map((key) => (
                   <div
                     key={key}
-                    className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-white/3 transition-colors"
+                    className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 hover:bg-muted transition-colors"
                   >
-                    <p className="text-sm text-white/90">{EMAIL_PREF_LABEL[key]}</p>
+                    <p className="text-sm text-foreground">{EMAIL_PREF_LABEL[key]}</p>
                     <Badge variant={prefs[key] ? "default" : "secondary"}>
                       {prefs[key] ? "On" : "Off"}
                     </Badge>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-white/40">Defaulting to all emails on.</p>
+                <p className="text-sm text-muted-foreground">Defaulting to all emails on.</p>
               )}
             </CardContent>
           </Card>
@@ -148,14 +207,14 @@ export default function PersonDetail({ loaderData }: Route.ComponentProps) {
                 <>
                   <Link
                     to={`/cpadmin/organizations/${organization._id}`}
-                    className="block text-white font-medium hover:text-primary-bright transition-colors"
+                    className="block text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {organization.name}
                   </Link>
-                  <p className="text-white/50">{organization.billingEmail}</p>
+                  <p className="text-muted-foreground">{organization.billingEmail}</p>
                 </>
               ) : (
-                <p className="text-white/40">
+                <p className="text-muted-foreground">
                   {person.role === "user"
                     ? "No organization assigned."
                     : "Staff account — no client organization."}
@@ -169,7 +228,7 @@ export default function PersonDetail({ loaderData }: Route.ComponentProps) {
       <p className="mt-6">
         <Link
           to="/cpadmin/people"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to people
         </Link>

@@ -50,17 +50,17 @@ function usePushState() {
 
 function IosInstallSteps() {
   return (
-    <ol className="space-y-1.5 text-sm text-white/60">
+    <ol className="space-y-1.5 text-sm text-ink-secondary">
       <li className="flex items-center gap-2">
-        <span className="text-white/40">1.</span> Tap <Share className="size-4 text-[#0A84FF]" />
-        <span className="text-white/80">Share</span> in Safari's toolbar
+        <span className="text-muted-foreground">1.</span> Tap <Share className="size-4 text-primary" />
+        <span className="text-ink-secondary">Share</span> in Safari's toolbar
       </li>
       <li className="flex items-center gap-2">
-        <span className="text-white/40">2.</span> Choose <SquarePlus className="size-4 text-white/80" />
-        <span className="text-white/80">Add to Home Screen</span>
+        <span className="text-muted-foreground">2.</span> Choose <SquarePlus className="size-4 text-ink-secondary" />
+        <span className="text-ink-secondary">Add to Home Screen</span>
       </li>
       <li className="flex items-center gap-2">
-        <span className="text-white/40">3.</span> Open WebLaud from your Home Screen and turn notifications on
+        <span className="text-muted-foreground">3.</span> Open WebLaud from your Home Screen and turn notifications on
         here
       </li>
     </ol>
@@ -89,7 +89,7 @@ export function PushNotificationsCard() {
         <CardTitle className="text-base">Push notifications on this device</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-white/60">{DESCRIPTION[state]}</p>
+        <p className="text-sm text-ink-secondary">{DESCRIPTION[state]}</p>
         {state === "ios-install" && <IosInstallSteps />}
         {state === "off" && (
           <Button onClick={enable} disabled={busy}>
@@ -143,12 +143,12 @@ export function PushPromptBanner() {
   if (dismissed || (state !== "off" && state !== "ios-install")) return null;
 
   return (
-    <div className="mb-6 flex items-start gap-3 rounded-lg border border-[#0A84FF]/30 bg-[#0A84FF]/[0.07] p-4">
-      <BellRing className="size-5 shrink-0 text-[#0A84FF] mt-0.5" />
+    <div className="mb-6 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/[0.07] p-4">
+      <BellRing className="size-5 shrink-0 text-primary mt-0.5" />
       <div className="flex-1 min-w-0 space-y-3">
         <div>
-          <p className="text-sm font-medium text-white">Get notified when something needs you</p>
-          <p className="text-sm text-white/60">
+          <p className="text-sm font-medium text-foreground">Get notified when something needs you</p>
+          <p className="text-sm text-ink-secondary">
             {state === "ios-install"
               ? "Add WebLaud to your Home Screen to get notifications on your iPhone or iPad."
               : "New updates, invoices and approvals, straight to your phone or desktop."}
@@ -164,7 +164,7 @@ export function PushPromptBanner() {
       </div>
       <button
         onClick={dismiss}
-        className="text-white/40 hover:text-white p-1 -m-1 shrink-0"
+        className="text-muted-foreground hover:text-foreground p-1 -m-1 shrink-0"
         aria-label="Dismiss"
       >
         <X className="size-4" />

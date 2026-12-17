@@ -60,6 +60,7 @@ interface ClientProjectFormProps {
   organizations: Organization[];
   staff: ProjectStaffRef[];
   project?: ClientProject;
+  initialOrganization?: string;
   submitLabel: string;
   isSubmitting: boolean;
   error?: string;
@@ -76,7 +77,7 @@ const STATUS_OPTIONS: { value: ClientProject["status"]; label: string }[] = [
 const CURRENCY_OPTIONS = ["USD", "EUR", "GBP", "AUD", "CAD", "SGD", "AED"];
 
 function RequiredMark() {
-  return <span className="text-red-400">*</span>;
+  return <span className="text-danger-ink">*</span>;
 }
 
 function initials(member: ProjectStaffRef) {
@@ -89,7 +90,13 @@ function initials(member: ProjectStaffRef) {
  * parseClientProjectForm already reads. Radix keeps each checkbox's hidden
  * input in sync with its checked state.
  */
-function TeamPicker({ staff, initialSelected }: { staff: ProjectStaffRef[]; initialSelected: string[] }) {
+function TeamPicker({
+  staff,
+  initialSelected,
+}: {
+  staff: ProjectStaffRef[];
+  initialSelected: string[];
+}) {
   const [selected, setSelected] = useState<Set<string>>(new Set(initialSelected));
 
   const toggle = (id: string, checked: boolean) =>
@@ -103,18 +110,16 @@ function TeamPicker({ staff, initialSelected }: { staff: ProjectStaffRef[]; init
   const allSelected = staff.length > 0 && staff.every((m) => selected.has(m._id));
 
   return (
-    <div className="rounded-lg border border-white/10 overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/10 bg-white/[0.02]">
-        <span className="text-xs text-white/40">
+    <div className="rounded-lg border border-border overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border bg-card shadow-surface">
+        <span className="text-xs text-muted-foreground">
           {selected.size} of {staff.length} selected
         </span>
         {staff.length > 0 && (
           <button
             type="button"
-            className="text-xs text-primary-bright hover:text-white transition-colors"
-            onClick={() =>
-              setSelected(allSelected ? new Set() : new Set(staff.map((m) => m._id)))
-            }
+            className="text-xs text-primary-bright hover:text-foreground transition-colors"
+            onClick={() => setSelected(allSelected ? new Set() : new Set(staff.map((m) => m._id)))}
           >
             {allSelected ? "Clear all" : "Select all"}
           </button>
@@ -122,12 +127,12 @@ function TeamPicker({ staff, initialSelected }: { staff: ProjectStaffRef[]; init
       </div>
       <div className="p-1.5 space-y-0.5 max-h-56 overflow-y-auto">
         {staff.length === 0 && (
-          <p className="text-xs text-white/40 px-2 py-1.5">No staff to assign yet.</p>
+          <p className="text-xs text-muted-foreground px-2 py-1.5">No staff to assign yet.</p>
         )}
         {staff.map((member) => (
           <div
             key={member._id}
-            className="flex items-center gap-3 rounded-lg px-2.5 py-2 cursor-pointer hover:bg-white/[0.03] transition-colors"
+            className="flex items-center gap-3 rounded-lg px-2.5 py-2 cursor-pointer hover:bg-muted transition-colors"
             onClick={() => toggle(member._id, !selected.has(member._id))}
           >
             <Checkbox
@@ -142,12 +147,14 @@ function TeamPicker({ staff, initialSelected }: { staff: ProjectStaffRef[]; init
               <AvatarFallback>{initials(member)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="text-sm text-white/90 truncate">
+              <p className="text-sm text-foreground truncate">
                 {member.firstName} {member.lastName}
               </p>
-              <p className="text-xs text-white/40 truncate">{member.email}</p>
+              <p className="text-xs text-muted-foreground truncate">{member.email}</p>
             </div>
-            <span className="ml-auto text-xs text-white/30 capitalize shrink-0">{member.role}</span>
+            <span className="ml-auto text-xs text-muted-foreground capitalize shrink-0">
+              {member.role}
+            </span>
           </div>
         ))}
       </div>
@@ -157,6 +164,7 @@ function TeamPicker({ staff, initialSelected }: { staff: ProjectStaffRef[]; init
 
 export function ClientProjectForm({
   organizations,
+  initialOrganization,
   staff,
   project,
   submitLabel,
@@ -168,11 +176,12 @@ export function ClientProjectForm({
       ? project.projectManager._id
       : project?.projectManager;
   const teamIds = (project?.team ?? []).map((t) => (typeof t === "object" ? t._id : t));
-  const orgId = typeof project?.organization === "object" ? project.organization._id : project?.organization;
+  const orgId =
+    typeof project?.organization === "object" ? project.organization._id : project?.organization;
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2 items-start">
+      <div className="grid gap-6 @[890px]:grid-cols-2 items-start">
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Details</CardTitle>
@@ -198,21 +207,34 @@ export function ClientProjectForm({
               <div className="space-y-2">
                 <Label htmlFor="status">Status</Label>
                 <Select id="status" name="status" defaultValue={project?.status ?? "planning"}>
-                  {STATUS_OPTIONS.map((opt) => (
+                  {STATUS_OPTIONS.filter((opt) =>
+                    !project
+                      ? opt.value === "planning"
+                      : project.onboarding === "pending"
+                        ? !["active", "completed"].includes(opt.value)
+                        : true,
+                  ).map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
                   ))}
                 </Select>
+                {(!project || project.onboarding === "pending") && (
+                  <p className="text-xs text-muted-foreground">
+                    An admin can activate delivery from the onboarding checklist.
+                  </p>
+                )}
               </div>
               {project && (
                 <div className="space-y-2">
                   <Label>Progress</Label>
-                  <div className="h-10 flex items-center gap-3 px-3 rounded-lg border border-white/10 bg-black/20">
+                  <div className="h-10 flex items-center gap-3 px-3 rounded-lg border border-border bg-muted">
                     <Progress value={project.progress} className="flex-1" />
-                    <span className="text-xs text-white/50 shrink-0">{project.progress}%</span>
+                    <span className="text-xs text-muted-foreground shrink-0">
+                      {project.progress}%
+                    </span>
                   </div>
-                  <p className="text-xs text-white/40">Derived from the task board.</p>
+                  <p className="text-xs text-muted-foreground">Derived from the task board.</p>
                 </div>
               )}
             </div>
@@ -230,7 +252,12 @@ export function ClientProjectForm({
                 <Label htmlFor="organization">
                   Organization <RequiredMark />
                 </Label>
-                <Select id="organization" name="organization" required defaultValue={orgId ?? ""}>
+                <Select
+                  id="organization"
+                  name="organization"
+                  required
+                  defaultValue={orgId ?? initialOrganization ?? ""}
+                >
                   <option value="" disabled>
                     Select a company...
                   </option>
@@ -245,7 +272,12 @@ export function ClientProjectForm({
                 <Label htmlFor="projectManager">
                   Project manager <RequiredMark />
                 </Label>
-                <Select id="projectManager" name="projectManager" required defaultValue={pmId ?? ""}>
+                <Select
+                  id="projectManager"
+                  name="projectManager"
+                  required
+                  defaultValue={pmId ?? ""}
+                >
                   <option value="" disabled>
                     Select a project manager...
                   </option>
@@ -256,7 +288,7 @@ export function ClientProjectForm({
                   ))}
                 </Select>
                 {staff.length === 0 && (
-                  <p className="text-xs text-white/40">
+                  <p className="text-xs text-muted-foreground">
                     Invite a staff member (role: Staff or Admin) on the People page first.
                   </p>
                 )}
@@ -269,10 +301,12 @@ export function ClientProjectForm({
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="@[890px]:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Budget & timeline</CardTitle>
-            <CardDescription>Money, dates, and the milestones the work is broken into.</CardDescription>
+            <CardDescription>
+              Money, dates, and the milestones the work is broken into.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -322,20 +356,25 @@ export function ClientProjectForm({
             </div>
             <div className="space-y-2">
               <Label>Milestones</Label>
-              <MilestonesEditor name="milestonesJson" defaultValue={project?.timeline?.milestones ?? []} />
+              <MilestonesEditor
+                name="milestonesJson"
+                defaultValue={project?.timeline?.milestones ?? []}
+              />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && (
+        <p role="alert" className="text-danger-ink text-sm">
+          {error}
+        </p>
+      )}
 
-      <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-6">
-        <Link to="/cpadmin/client-projects">
-          <Button variant="ghost" type="button">
-            Cancel
-          </Button>
-        </Link>
+      <div className="form-actions flex flex-wrap items-center justify-end gap-3 border-t border-border pt-6">
+        <Button variant="ghost" asChild>
+          <Link to="/cpadmin/client-projects">Cancel</Link>
+        </Button>
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving..." : submitLabel}
         </Button>

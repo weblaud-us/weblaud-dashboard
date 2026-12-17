@@ -28,12 +28,7 @@ export interface Paginated<T> {
   meta: { page: number; limit: number; total: number; totalPages: number };
 }
 
-export const INSIGHT_CATEGORIES = [
-  "Engineering",
-  "Architecture",
-  "AI & ML",
-  "Operations",
-] as const;
+export const INSIGHT_CATEGORIES = ["Engineering", "Architecture", "AI & ML", "Operations"] as const;
 export type InsightCategory = (typeof INSIGHT_CATEGORIES)[number];
 
 export interface InsightAuthor {
@@ -99,20 +94,9 @@ export interface Career {
   updatedAt: string;
 }
 
-export const JOB_TYPES = [
-  "Full-time",
-  "Part-time",
-  "Contract",
-  "Internship",
-] as const;
+export const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship"] as const;
 
-export const APPLICATION_STATUSES = [
-  "new",
-  "review",
-  "shortlisted",
-  "rejected",
-  "hired",
-] as const;
+export const APPLICATION_STATUSES = ["new", "review", "shortlisted", "rejected", "hired"] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export interface JobApplication {
@@ -232,16 +216,13 @@ export interface CalculatorConfig {
  * lead's inbox `status` (new/read/spam). Labels live in app/lib/leads.ts;
  * backend source of truth is backend/src/modules/leads/lead.constants.ts.
  */
-export type LeadStage =
-  "new" | "contacted" | "call_booked" | "proposal_sent" | "won" | "lost";
+export type LeadStage = "new" | "contacted" | "call_booked" | "proposal_sent" | "won" | "lost";
 
 /** Self-reported "How did you hear about us?" answer. */
-export type HeardAbout =
-  "google" | "ai_assistant" | "clutch" | "linkedin" | "referral" | "other";
+export type HeardAbout = "google" | "ai_assistant" | "clutch" | "linkedin" | "referral" | "other";
 
 /** Optional contact-form qualifiers. Labels and option order live in app/lib/leads.ts. */
-export type BudgetBand =
-  "under_5k" | "5k_10k" | "10k_20k" | "20k_plus" | "not_sure";
+export type BudgetBand = "under_5k" | "5k_10k" | "10k_20k" | "20k_plus" | "not_sure";
 export type LeadTimeline = "asap" | "1_3_months" | "3_6_months" | "exploring";
 
 /** First-touch marketing source, captured by app/lib/attribution.ts. */
@@ -459,7 +440,7 @@ export interface ContactSubmission extends LeadPipelineFields {
 // staff log into. See backend/src/modules/{organization,client-project}.
 // ---------------------------------------------------------------------------
 
-export type PlatformRole = "admin" | "manager" | "editor" | "user";
+export type PlatformRole = "employee" | "admin" | "manager" | "editor" | "user";
 export type OrgRole = "client_admin" | "client_viewer";
 
 export interface Organization {
@@ -504,11 +485,12 @@ export interface PortalUser {
   phone?: string;
   emailPreferences?: EmailPreferences;
   /** Who may open Finance; set on the People page. Staff accounts only. */
+  isPartner?: boolean;
+  hasActivated?: boolean;
   financeAccess?: "none" | "view" | "edit";
 }
 
-export type ClientProjectStatus =
-  "planning" | "active" | "on_hold" | "completed" | "cancelled";
+export type ClientProjectStatus = "planning" | "active" | "on_hold" | "completed" | "cancelled";
 
 export type FeatureStatus = "planned" | "in_progress" | "done";
 export type MilestoneStatus = "pending" | "in_progress" | "done";
@@ -562,6 +544,7 @@ export interface ProjectStaffRef {
 }
 
 export interface ClientProject {
+  onboarding?: "pending"|"active"|null;
   _id: string;
   name: string;
   description?: string;
@@ -582,10 +565,11 @@ export interface ClientProject {
 // Task board (Phase 6). See backend/src/modules/task.
 // ---------------------------------------------------------------------------
 
-export type TaskStatus =
-  "backlog" | "todo" | "in_progress" | "in_review" | "done";
+export type TaskStatus = "backlog" | "todo" | "in_progress" | "in_review" | "done";
 
 export interface Task {
+  blocker?: {reason:string; raisedAt:string; raisedBy:string};
+  blockerHistory?: {reason:string; raisedAt:string; resolvedAt:string}[];
   _id: string;
   project: string;
   feature?: { _id: string; title: string } | string;
@@ -822,22 +806,10 @@ export interface ProjectActivityItem {
  * only the countersignature moves it to `accepted` — see ContractStatus in
  * backend/src/modules/contract/schemas/contract.schema.ts.
  */
-export type ContractStatus =
-  | "draft"
-  | "sent"
-  | "client_signed"
-  | "accepted"
-  | "declined"
-  | "void";
+export type ContractStatus = "draft" | "sent" | "client_signed" | "accepted" | "declined" | "void";
 
 /** Everything the agency sends a client to sign shares one lifecycle and one module. */
-export type ContractType =
-  | "contract"
-  | "quotation"
-  | "nda"
-  | "proposal"
-  | "sow"
-  | "other";
+export type ContractType = "contract" | "quotation" | "nda" | "proposal" | "sow" | "other";
 
 export const DOCUMENT_TYPE_LABEL: Record<ContractType, string> = {
   contract: "Contract",
@@ -981,11 +953,15 @@ export interface ChangeRequest {
   createdAt: string;
 }
 
-export type ApprovalSubjectType =
-  "deliverable" | "milestone" | "change_request" | "invoice";
+export type ApprovalSubjectType = "deliverable" | "milestone" | "change_request" | "invoice";
 export type ApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface Approval {
+  fileName?:string;
+  fileVersion?:number;
+  previousReview?:string;
+  dueDate?:string;
+  revisionTask?:string;
   _id: string;
   project: ChangeRequestProjectRef | string;
   subjectType: ApprovalSubjectType;
@@ -1001,8 +977,7 @@ export interface Approval {
 }
 
 export type InvoiceType = "one_off" | "deposit" | "milestone" | "retainer";
-export type InvoiceStatus =
-  "draft" | "sent" | "paid" | "partially_paid" | "overdue" | "void";
+export type InvoiceStatus = "draft" | "sent" | "paid" | "partially_paid" | "overdue" | "void";
 
 /** Ways to pay an invoice — see the backend's invoice-settings/payment-methods.ts. */
 export type PaymentMethod = "bank" | "card" | "wise" | "paypal" | "other";

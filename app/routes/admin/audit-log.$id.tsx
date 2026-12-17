@@ -4,13 +4,7 @@ import { apiFetch } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
 import type { AuditLogActorRef, AuditLogEntry, PlatformRole } from "~/lib/types";
 import { Badge } from "~/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/components/ui/card";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { LocalTime } from "~/components/ui/local-time";
 
@@ -24,6 +18,7 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 const ROLE_LABEL: Record<PlatformRole, string> = {
   admin: "Admin",
   manager: "Staff",
+  employee: "Employee",
   editor: "Editor",
   user: "Client",
 };
@@ -69,11 +64,11 @@ export default function AuditLogDetail({ loaderData }: Route.ComponentProps) {
             </CardHeader>
             <CardContent>
               {entry.meta && Object.keys(entry.meta).length > 0 ? (
-                <pre className="rounded-lg border border-white/10 bg-white/2 p-4 text-xs font-mono text-white/70 overflow-x-auto whitespace-pre-wrap">
+                <pre className="rounded-xl border border-border bg-card shadow-surface p-4 text-xs font-mono text-ink-secondary overflow-x-auto whitespace-pre-wrap">
                   {JSON.stringify(entry.meta, null, 2)}
                 </pre>
               ) : (
-                <p className="text-sm text-white/40">No details recorded.</p>
+                <p className="text-sm text-muted-foreground">No details recorded.</p>
               )}
             </CardContent>
           </Card>
@@ -85,10 +80,10 @@ export default function AuditLogDetail({ loaderData }: Route.ComponentProps) {
               <CardTitle className="text-base">Actor</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
-              <p className="text-white font-medium">{actorName(entry)}</p>
+              <p className="text-foreground font-medium">{actorName(entry)}</p>
               {actor && (
                 <>
-                  <p className="text-white/50">{actor.email}</p>
+                  <p className="text-muted-foreground">{actor.email}</p>
                   <Badge variant="secondary">{ROLE_LABEL[actor.role] ?? actor.role}</Badge>
                 </>
               )}
@@ -102,24 +97,26 @@ export default function AuditLogDetail({ loaderData }: Route.ComponentProps) {
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Action</dt>
-                  <dd className="text-white/90 font-mono text-xs">{entry.action}</dd>
+                  <dt className="text-muted-foreground">Action</dt>
+                  <dd className="text-foreground font-mono text-xs">{entry.action}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Entity type</dt>
-                  <dd className="text-white/90">{entry.entityType}</dd>
+                  <dt className="text-muted-foreground">Entity type</dt>
+                  <dd className="text-foreground">{entry.entityType}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Entity ID</dt>
-                  <dd className="text-white/90 font-mono text-xs break-all">{entry.entityId}</dd>
+                  <dt className="text-muted-foreground">Entity ID</dt>
+                  <dd className="text-foreground font-mono text-xs break-all">{entry.entityId}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">IP address</dt>
-                  <dd className="text-white/90 font-mono text-xs">{entry.ip ?? "—"}</dd>
+                  <dt className="text-muted-foreground">IP address</dt>
+                  <dd className="text-foreground font-mono text-xs">{entry.ip ?? "—"}</dd>
                 </div>
-                <div className="flex justify-between gap-4 pt-2 border-t border-white/10">
-                  <dt className="text-white/50">When</dt>
-                  <dd className="text-white/90"><LocalTime value={entry.at} withTime /></dd>
+                <div className="flex justify-between gap-4 pt-2 border-t border-border">
+                  <dt className="text-muted-foreground">When</dt>
+                  <dd className="text-foreground">
+                    <LocalTime value={entry.at} withTime />
+                  </dd>
                 </div>
               </dl>
             </CardContent>
@@ -130,7 +127,7 @@ export default function AuditLogDetail({ loaderData }: Route.ComponentProps) {
       <p className="mt-6">
         <Link
           to="/cpadmin/audit-log"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to audit log
         </Link>

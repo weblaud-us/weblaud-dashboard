@@ -86,10 +86,10 @@ export function FeaturesEditor({
       <input type="hidden" name="projectId" value={projectId} />
       <input type="hidden" name="featuresJson" value={payload} />
 
-      {rows.length === 0 && <p className="text-xs text-white/40">No features yet.</p>}
+      {rows.length === 0 && <p className="text-xs text-muted-foreground">No features yet.</p>}
 
       {rows.map((row, index) => (
-        <div key={row._id ?? `new-${index}`} className="rounded-lg border border-white/10 p-3 space-y-2">
+        <div key={row._id ?? `new-${index}`} className="rounded-lg border border-border p-3 space-y-2">
           <div className="flex flex-col sm:flex-row gap-2">
             <div className="flex-1 space-y-1.5">
               <Label htmlFor={`feature-title-${index}`} className="text-xs">

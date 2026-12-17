@@ -47,12 +47,12 @@ export default function AdminInsightDetail({ loaderData }: Route.ComponentProps)
             <Badge variant={insight.isActive ? "default" : "secondary"}>
               {insight.isActive ? "Published" : "Draft"}
             </Badge>
-            <Link to={`/cpadmin/insights/${insight._id}/edit`}>
-              <Button variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/cpadmin/insights/${insight._id}/edit`}>
                 <Pencil className="size-3.5" />
                 Edit
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         }
       />
@@ -65,11 +65,11 @@ export default function AdminInsightDetail({ loaderData }: Route.ComponentProps)
               <CardDescription>The teaser shown in listings and search results.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
-              <p className="text-white/70 whitespace-pre-wrap">{insight.summary || "—"}</p>
+              <p className="text-ink-secondary whitespace-pre-wrap">{insight.summary || "—"}</p>
               {insight.directAnswer && (
-                <div className="pt-3 border-t border-white/10">
-                  <p className="text-white/50 mb-1">Direct answer</p>
-                  <p className="text-white/70 whitespace-pre-wrap">{insight.directAnswer}</p>
+                <div className="pt-3 border-t border-border">
+                  <p className="text-muted-foreground mb-1">Direct answer</p>
+                  <p className="text-ink-secondary whitespace-pre-wrap">{insight.directAnswer}</p>
                 </div>
               )}
             </CardContent>
@@ -81,12 +81,12 @@ export default function AdminInsightDetail({ loaderData }: Route.ComponentProps)
             </CardHeader>
             <CardContent>
               {insight.keyTakeaways.length === 0 ? (
-                <p className="text-sm text-white/40">No takeaways listed.</p>
+                <p className="text-sm text-muted-foreground">No takeaways listed.</p>
               ) : (
                 <ul className="space-y-2 text-sm">
                   {insight.keyTakeaways.map((item) => (
-                    <li key={item} className="flex gap-2 text-white/70">
-                      <span className="text-white/30">•</span>
+                    <li key={item} className="flex gap-2 text-ink-secondary">
+                      <span className="text-muted-foreground">•</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -104,15 +104,15 @@ export default function AdminInsightDetail({ loaderData }: Route.ComponentProps)
             </CardHeader>
             <CardContent className="space-y-5 text-sm">
               {insight.content.length === 0 && (
-                <p className="text-white/40">No sections written yet.</p>
+                <p className="text-muted-foreground">No sections written yet.</p>
               )}
               {insight.content.map((section, i) => (
                 <div
                   key={`${section.heading}-${i}`}
-                  className={i > 0 ? "pt-5 border-t border-white/10" : undefined}
+                  className={i > 0 ? "pt-5 border-t border-border" : undefined}
                 >
-                  <p className="text-white/90 font-medium mb-1.5">{section.heading}</p>
-                  <p className="text-white/70 whitespace-pre-wrap">{section.text}</p>
+                  <p className="text-foreground font-medium mb-1.5">{section.heading}</p>
+                  <p className="text-ink-secondary whitespace-pre-wrap">{section.text}</p>
                 </div>
               ))}
             </CardContent>
@@ -129,14 +129,14 @@ export default function AdminInsightDetail({ loaderData }: Route.ComponentProps)
                 <img
                   src={insight.author.avatarUrl}
                   alt={insight.author.name}
-                  className="size-10 rounded-full border border-white/10 object-cover"
+                  className="size-10 rounded-full border border-border object-cover"
                 />
               ) : (
-                <div className="size-10 rounded-full border border-white/10 bg-white/5" />
+                <div className="size-10 rounded-full border border-border bg-muted" />
               )}
               <div className="text-sm">
-                <p className="text-white/90">{insight.author?.name ?? "—"}</p>
-                <p className="text-white/40 text-xs">{insight.author?.role}</p>
+                <p className="text-foreground">{insight.author?.name ?? "—"}</p>
+                <p className="text-muted-foreground text-xs">{insight.author?.role}</p>
               </div>
             </CardContent>
           </Card>
@@ -148,32 +148,32 @@ export default function AdminInsightDetail({ loaderData }: Route.ComponentProps)
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Category</dt>
-                  <dd className="text-white/90">{insight.category}</dd>
+                  <dt className="text-muted-foreground">Category</dt>
+                  <dd className="text-foreground">{insight.category}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Read time</dt>
-                  <dd className="text-white/90">{insight.readTime}</dd>
+                  <dt className="text-muted-foreground">Read time</dt>
+                  <dd className="text-foreground">{insight.readTime}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Slug</dt>
-                  <dd className="text-white/90">{insight.slug}</dd>
+                  <dt className="text-muted-foreground">Slug</dt>
+                  <dd className="text-foreground">{insight.slug}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Published</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Published</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={insight.publishedAt} />
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Created</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Created</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={insight.createdAt} />
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Updated</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Updated</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={insight.updatedAt} />
                   </dd>
                 </div>
@@ -186,7 +186,7 @@ export default function AdminInsightDetail({ loaderData }: Route.ComponentProps)
       <p className="mt-6">
         <Link
           to="/cpadmin/insights"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to insights
         </Link>

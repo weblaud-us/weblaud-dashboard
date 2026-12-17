@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { redirect, useOutletContext } from "react-router";
 import type { Route } from "./+types/projects.$id.invoices";
 import { apiFetch, ApiError } from "~/lib/api.server";
@@ -45,7 +46,10 @@ const STATUS_LABEL: Record<Invoice["status"], string> = {
   void: "Void",
 };
 
-const STATUS_VARIANT: Record<Invoice["status"], "default" | "secondary" | "outline" | "destructive"> = {
+const STATUS_VARIANT: Record<
+  Invoice["status"],
+  "default" | "secondary" | "outline" | "destructive"
+> = {
   draft: "secondary",
   sent: "outline",
   paid: "default",
@@ -61,7 +65,7 @@ export default function PortalProjectInvoices({ loaderData }: Route.ComponentPro
 
   if (invoices.length === 0) {
     return (
-      <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+      <div className="rounded-xl border border-border bg-card shadow-surface">
         <EmptyState
           icon={Receipt}
           title="No invoices yet"
@@ -74,28 +78,35 @@ export default function PortalProjectInvoices({ loaderData }: Route.ComponentPro
   return (
     <div className="space-y-3">
       {invoices.map((invoice) => (
-        <div key={invoice._id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+        <div
+          id={"record-" + invoice._id}
+          key={invoice._id}
+          className="rounded-xl border border-border bg-card shadow-surface p-4"
+        >
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="font-medium text-white">{invoice.number}</p>
-              <p className="text-xs text-white/40 mt-0.5">
+              <p className="font-medium text-foreground">{invoice.number}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Due {invoice.dueOnReceipt ? "upon receipt" : formatDate(invoice.dueDate)}
               </p>
             </div>
             <Badge variant={STATUS_VARIANT[invoice.status]}>{STATUS_LABEL[invoice.status]}</Badge>
           </div>
 
-          <p className="text-lg font-semibold text-white mt-2">
+          <p className="text-lg font-semibold text-foreground mt-2">
             {invoice.total.toFixed(2)} {invoice.currency}
           </p>
 
-          <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
-            <a href={`/portal/invoices/${invoice._id}/pdf`} target="_blank" rel="noreferrer">
-              <Button type="button" size="sm" variant="outline">
+          <div className="mt-3 pt-3 border-t border-border flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to={`/portal/invoices/${invoice._id}/history`}>Payment history</Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <a href={`/portal/invoices/${invoice._id}/pdf`} target="_blank" rel="noreferrer">
                 <Download className="size-3.5" />
                 PDF
-              </Button>
-            </a>
+              </a>
+            </Button>
             {canPay && <PayButtons invoice={invoice} />}
           </div>
         </div>

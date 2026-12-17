@@ -87,9 +87,9 @@ export default function AdminContactInfo({
             </div>
 
             {actionData?.error && (
-              <p className="text-red-400 text-sm">{actionData.error}</p>
+              <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>
             )}
-            {actionData?.ok && <p className="text-green-400 text-sm">Saved.</p>}
+            {actionData?.ok && <p className="text-success-ink text-sm">Saved.</p>}
 
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? "Saving..." : "Save"}

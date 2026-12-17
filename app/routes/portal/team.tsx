@@ -168,12 +168,12 @@ function InviteDialog() {
               <option value="client_viewer">Viewer</option>
               <option value="client_admin">Admin</option>
             </Select>
-            <p id="invite-role-help" className="text-xs text-white/40">
+            <p id="invite-role-help" className="text-xs text-muted-foreground">
               {ROLE_HELP}
             </p>
           </div>
           {fetcher.data && "error" in fetcher.data && fetcher.data.error && (
-            <p className="text-red-400 text-sm">{fetcher.data.error}</p>
+            <p role="alert" className="text-danger-ink text-sm">{fetcher.data.error}</p>
           )}
           <DialogFooter>
             <Button type="submit" disabled={isSaving}>
@@ -198,13 +198,13 @@ function MemberRow({ member, isSelf, canManage }: { member: TeamMember; isSelf: 
     <li className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-medium text-white">
+          <p className="text-sm font-medium text-foreground">
             {name}
-            {isSelf && <span className="ml-1.5 text-white/40 font-normal">(you)</span>}
+            {isSelf && <span className="ml-1.5 text-muted-foreground font-normal">(you)</span>}
           </p>
           <Badge variant={status.variant}>{status.label}</Badge>
         </div>
-        <p className="text-xs text-white/45 mt-0.5 truncate">{member.email}</p>
+        <p className="text-xs text-muted-foreground mt-0.5 truncate">{member.email}</p>
       </div>
 
       {canManage ? (
@@ -249,7 +249,7 @@ function MemberRow({ member, isSelf, canManage }: { member: TeamMember; isSelf: 
             !isSelf && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button size="sm" variant="ghost" disabled={busy} className="text-red-400 hover:text-red-300">
+                  <Button size="sm" variant="ghost" disabled={busy} className="text-danger-ink hover:text-danger-ink">
                     {pending ? "Cancel invite" : "Remove access"}
                   </Button>
                 </AlertDialogTrigger>
@@ -278,7 +278,7 @@ function MemberRow({ member, isSelf, canManage }: { member: TeamMember; isSelf: 
           )}
         </div>
       ) : (
-        <p className="text-xs text-white/50">{ROLE_LABEL[member.orgRole ?? "client_viewer"]}</p>
+        <p className="text-xs text-muted-foreground">{ROLE_LABEL[member.orgRole ?? "client_viewer"]}</p>
       )}
     </li>
   );
@@ -296,14 +296,14 @@ export default function PortalTeam({ loaderData }: Route.ComponentProps) {
         actions={canManage ? <InviteDialog /> : undefined}
       />
 
-      {canManage && <p className="text-xs text-white/40 mb-4 max-w-2xl">{ROLE_HELP}</p>}
+      {canManage && <p className="text-xs text-muted-foreground mb-4 max-w-2xl">{ROLE_HELP}</p>}
 
       {members.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+        <div className="rounded-xl border border-border bg-card shadow-surface">
           <EmptyState icon={Users} title="No one here yet" description="Invite a colleague to get started." />
         </div>
       ) : (
-        <ul className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.02]">
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card shadow-surface">
           {members.map((member) => (
             <MemberRow key={member._id} member={member} isSelf={member._id === user._id} canManage={canManage} />
           ))}

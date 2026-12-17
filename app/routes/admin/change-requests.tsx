@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { RecordFilters, useAttentionFilter } from "~/components/admin/attention-filter";
+import { matchesSearch, attentionFilters } from "~/lib/attention";
 import { Link } from "react-router";
 import type { Route } from "./+types/change-requests";
 import { apiFetch } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
-import type { ChangeRequest, ChangeRequestProjectRef, Organization, UpdateAuthorRef } from "~/lib/types";
+import type {
+  ChangeRequest,
+  ChangeRequestProjectRef,
+  Organization,
+  UpdateAuthorRef,
+} from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { EmptyState } from "~/components/admin/empty-state";
-import { ListSearch } from "~/components/admin/list-search";
 import { Eye, Repeat } from "lucide-react";
 import {
   Table,
@@ -26,15 +31,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   return { changeRequests };
 }
 
-const STATUS_LABEL: Record<ChangeRequest["status"], string> = {
-  requested: "New — needs pricing",
-  quoted: "Awaiting client",
-  client_approved: "Approved",
-  rejected: "Rejected",
-  invoiced: "Invoiced",
-};
+const STATUS_LABEL = attentionFilters["change-requests"];
 
-const STATUS_VARIANT: Record<ChangeRequest["status"], "default" | "secondary" | "outline" | "destructive"> = {
+const STATUS_VARIANT: Record<
+  ChangeRequest["status"],
+  "default" | "secondary" | "outline" | "destructive"
+> = {
   requested: "outline",
   quoted: "outline",
   client_approved: "default",
@@ -62,31 +64,34 @@ function money(amount: number, currency: string) {
 
 export default function AdminChangeRequests({ loaderData }: Route.ComponentProps) {
   const { changeRequests } = loaderData;
-  const [query, setQuery] = useState("");
-  const q = query.toLowerCase();
-  const filtered = changeRequests.filter((c) => {
-    const project = projectRef(c.project);
-    const org = project?.organization;
-    const orgName = typeof org === "object" ? (org as Organization)?.name : "";
-    return (
-      c.title.toLowerCase().includes(q) ||
-      (project?.name ?? "").toLowerCase().includes(q) ||
-      (orgName ?? "").toLowerCase().includes(q)
-    );
-  });
+  const filters = useAttentionFilter("change-requests");
+  const { query, status } = filters;
+  const filtered = changeRequests
+    .filter((item) => !status || item.status === status)
+    .filter((c) => {
+      const project = projectRef(c.project);
+      const org = project?.organization;
+      const orgName = typeof org === "object" ? (org as Organization)?.name : "";
+      return matchesSearch(query, c.title, project?.name, orgName);
+    });
 
   return (
     <div>
       <AdminPageHeader
         title="Change Requests"
-        description="Priced scope additions a PM has quoted, across every project. Read-only — only a client admin can approve or reject. An approved one auto-generates a draft invoice, ready to review and send."
+        description="Track scope changes and quotes. Client approval creates a draft invoice for review."
       />
 
       {changeRequests.length > 0 && (
-        <ListSearch value={query} onChange={setQuery} placeholder="Search by title, project, or company..." className="mb-4" />
+        <RecordFilters
+          filters={filters}
+          placeholder="Title, project or company"
+          shown={filtered.length}
+          total={changeRequests.length}
+        />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {changeRequests.length === 0 ? (
           <EmptyState
             icon={Repeat}
@@ -96,21 +101,21 @@ export default function AdminChangeRequests({ loaderData }: Route.ComponentProps
         ) : (
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10 hover:bg-transparent">
-                <TableHead className="text-white/60">Title</TableHead>
-                <TableHead className="text-white/60">Project</TableHead>
-                <TableHead className="text-white/60">Price</TableHead>
-                <TableHead className="text-white/60">Requested by</TableHead>
-                <TableHead className="text-white/60">Status</TableHead>
-                <TableHead className="text-white/60">Invoice</TableHead>
-                <TableHead className="text-white/60 text-right">Actions</TableHead>
+              <TableRow className="border-border hover:bg-transparent">
+                <TableHead className="text-ink-secondary">Title</TableHead>
+                <TableHead className="text-ink-secondary">Project</TableHead>
+                <TableHead className="text-ink-secondary">Price</TableHead>
+                <TableHead className="text-ink-secondary">Requested by</TableHead>
+                <TableHead className="text-ink-secondary">Status</TableHead>
+                <TableHead className="text-ink-secondary">Invoice</TableHead>
+                <TableHead className="text-ink-secondary text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 && (
-                <TableRow className="border-white/10">
-                  <TableCell colSpan={7} className="text-white/40 py-8 text-center">
-                    No change requests match "{query}".
+                <TableRow className="border-border">
+                  <TableCell colSpan={7} className="text-muted-foreground py-8 text-center">
+                    No results match these filters.
                   </TableCell>
                 </TableRow>
               )}
@@ -119,52 +124,60 @@ export default function AdminChangeRequests({ loaderData }: Route.ComponentProps
                 const org = project?.organization;
                 const orgName = typeof org === "object" ? (org as Organization)?.name : undefined;
                 return (
-                  <TableRow key={cr._id} className="border-white/10">
-                    <TableCell>
+                  <TableRow key={cr._id} className="border-border">
+                    <TableCell mobileLabel="Title">
                       <Link
                         to={`/cpadmin/change-requests/${cr._id}`}
-                        className="text-white font-medium hover:text-primary-bright transition-colors"
+                        className="text-foreground font-medium hover:text-primary-bright transition-colors"
                       >
                         {cr.title}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-white/50">
+                    <TableCell mobileLabel="Project" className="text-muted-foreground">
                       {project ? (
-                        <Link to={`/cpadmin/client-projects/${project._id}`} className="hover:text-white transition-colors">
+                        <Link
+                          to={`/cpadmin/client-projects/${project._id}`}
+                          className="hover:text-foreground transition-colors"
+                        >
                           {project.name}
                         </Link>
                       ) : (
                         "—"
                       )}
-                      {orgName && <span className="text-white/30"> · {orgName}</span>}
+                      {orgName && <span className="text-muted-foreground"> · {orgName}</span>}
                     </TableCell>
-                    <TableCell className="text-white/70">
+                    <TableCell mobileLabel="Price" className="text-ink-secondary">
                       {cr.status === "requested" ? (
-                        <span className="text-white/30">Not priced yet</span>
+                        <span className="text-muted-foreground">Not priced yet</span>
                       ) : (
                         money(cr.priceAmount, cr.currency)
                       )}
                     </TableCell>
-                    <TableCell className="text-white/50">{personName(cr.requestedBy)}</TableCell>
-                    <TableCell>
+                    <TableCell mobileLabel="Requested by" detail className="text-muted-foreground">
+                      {personName(cr.requestedBy)}
+                    </TableCell>
+                    <TableCell mobileLabel="Status">
                       <Badge variant={STATUS_VARIANT[cr.status]}>{STATUS_LABEL[cr.status]}</Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell mobileLabel="Invoice" detail>
                       {cr.invoiceId ? (
-                        <Link to={`/cpadmin/invoices/${cr.invoiceId}`} className="text-[#0A84FF] hover:underline">
+                        <Link
+                          to={`/cpadmin/invoices/${cr.invoiceId}`}
+                          className="text-primary hover:underline"
+                        >
                           View draft
                         </Link>
                       ) : (
-                        <span className="text-white/30">—</span>
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Link to={`/cpadmin/change-requests/${cr._id}`}>
-                        <Button variant="ghost" size="sm">
+                    <TableCell mobileLabel="Actions" className="text-right">
+                      <Button asChild variant="ghost" size="sm">
+                        <Link to={`/cpadmin/change-requests/${cr._id}`}>
                           <Eye className="size-3.5" />
                           View
-                        </Button>
-                      </Link>
+                        </Link>
+                      </Button>
                     </TableCell>
                   </TableRow>
                 );

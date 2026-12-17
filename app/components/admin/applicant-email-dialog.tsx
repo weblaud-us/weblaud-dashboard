@@ -128,8 +128,8 @@ export function ApplicantEmailDialog({
                 className={
                   "px-2.5 py-1 rounded-md text-xs border transition-colors " +
                   (templateId === t.id
-                    ? "bg-white/10 text-white border-white/20"
-                    : "text-white/50 hover:text-white border-white/10")
+                    ? "bg-muted text-foreground border-border"
+                    : "text-muted-foreground hover:text-foreground border-border")
                 }
               >
                 {t.label}
@@ -160,13 +160,13 @@ export function ApplicantEmailDialog({
               value={message}
               onChange={(e) => setMessage(e.target.value)}
             />
-            <p className="text-xs text-white/40">
+            <p className="text-xs text-muted-foreground">
               The email starts with "Hi {vars.name}," and ends with a sign-off, so
               leave those out. A blank line starts a new paragraph.
             </p>
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-white/70">
+          <label className="flex items-center gap-2 text-sm text-ink-secondary">
             <input
               type="checkbox"
               checked={withTask}
@@ -223,7 +223,7 @@ export function ApplicantEmailDialog({
             </Select>
           </div>
 
-          {error && <p className="text-red-400 text-sm">{error}</p>}
+          {error && <p className="text-danger-ink text-sm">{error}</p>}
 
           <DialogFooter>
             <Button type="submit" disabled={sending}>

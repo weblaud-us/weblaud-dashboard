@@ -48,7 +48,7 @@ export default function AdminTestimonialDetail({ loaderData }: Route.ComponentPr
               <CardDescription>Shown in the testimonials slider on the site.</CardDescription>
             </CardHeader>
             <CardContent>
-              <blockquote className="border-l-2 border-white/10 pl-4 text-sm text-white/70 whitespace-pre-wrap">
+              <blockquote className="border-l-2 border-border pl-4 text-sm text-ink-secondary whitespace-pre-wrap">
                 {testimonial.quote}
               </blockquote>
             </CardContent>
@@ -63,16 +63,16 @@ export default function AdminTestimonialDetail({ loaderData }: Route.ComponentPr
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Author</dt>
-                  <dd className="text-white/90">{testimonial.authorName}</dd>
+                  <dt className="text-muted-foreground">Author</dt>
+                  <dd className="text-foreground">{testimonial.authorName}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Title</dt>
-                  <dd className="text-white/90">{testimonial.authorTitle}</dd>
+                  <dt className="text-muted-foreground">Title</dt>
+                  <dd className="text-foreground">{testimonial.authorTitle}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-white/50">Created</dt>
-                  <dd className="text-white/90">
+                  <dt className="text-muted-foreground">Created</dt>
+                  <dd className="text-foreground">
                     <LocalTime value={testimonial.createdAt} />
                   </dd>
                 </div>
@@ -85,7 +85,7 @@ export default function AdminTestimonialDetail({ loaderData }: Route.ComponentPr
       <p className="mt-6">
         <Link
           to="/cpadmin/testimonials"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to testimonials
         </Link>

@@ -68,12 +68,12 @@ export default function AdminProjectsIndex({
         title="Projects"
         description="Case studies shown on /projects."
         actions={
-          <Link to="/cpadmin/projects/new">
-            <Button>
+          <Button asChild>
+            <Link to="/cpadmin/projects/new">
               <Plus className="size-4" />
               New Project
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -81,44 +81,44 @@ export default function AdminProjectsIndex({
         <ListSearch value={query} onChange={setQuery} placeholder="Search projects..." className="mb-4" />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {projects.length === 0 ? (
           <EmptyState
             icon={FolderKanban}
             title="No projects yet"
             description="Create your first case study to show it on the site."
             action={
-              <Link to="/cpadmin/projects/new">
-                <Button size="sm">
+              <Button asChild size="sm">
+                <Link to="/cpadmin/projects/new">
                   <Plus className="size-4" />
                   New Project
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : (
         <Table>
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="text-white/60">Cover</TableHead>
-              <TableHead className="text-white/60">Name</TableHead>
-              <TableHead className="text-white/60">Slug</TableHead>
-              <TableHead className="text-white/60 text-right">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-ink-secondary">Cover</TableHead>
+              <TableHead className="text-ink-secondary">Name</TableHead>
+              <TableHead className="text-ink-secondary">Slug</TableHead>
+              <TableHead className="text-ink-secondary text-right">
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
-              <TableRow className="border-white/10">
-                <TableCell colSpan={4} className="text-white/40 py-8 text-center">
+              <TableRow className="border-border">
+                <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
                   No projects match "{query}".
                 </TableCell>
               </TableRow>
             )}
             {filtered.map((project) => (
-              <TableRow key={project._id} className="border-white/10">
-                <TableCell>
+              <TableRow key={project._id} className="border-border">
+                <TableCell mobileLabel="Cover">
                   {project.coverImage ? (
                     <img
                       src={project.coverImage}
@@ -126,30 +126,30 @@ export default function AdminProjectsIndex({
                       className="size-12 rounded-md object-cover"
                     />
                   ) : (
-                    <div className="size-12 rounded-md bg-white/5" />
+                    <div className="size-12 rounded-md bg-muted" />
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell mobileLabel="Name">
                   <Link
                     to={`/cpadmin/projects/${project._id}`}
-                    className="text-white font-medium hover:text-primary-bright transition-colors"
+                    className="text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {project.name}
                   </Link>
                 </TableCell>
-                <TableCell className="text-white/50">{project.slug}</TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Link to={`/cpadmin/projects/${project._id}`}>
-                    <Button variant="ghost" size="sm">
+                <TableCell mobileLabel="Slug" detail className="text-muted-foreground">{project.slug}</TableCell>
+                <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to={`/cpadmin/projects/${project._id}`}>
                       <Eye className="size-3.5" />
                       View
-                    </Button>
-                  </Link>
-                  <Link to={`/cpadmin/projects/${project._id}/edit`}>
-                    <Button variant="outline" size="sm">
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to={`/cpadmin/projects/${project._id}/edit`}>
                       Edit
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button

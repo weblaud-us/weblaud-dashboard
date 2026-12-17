@@ -1,3 +1,4 @@
+import { DownloadLink } from "~/components/portal/download-link";
 import { useEffect, useRef, useState } from "react";
 import { useFetcher, useOutletContext } from "react-router";
 import { toast } from "sonner";
@@ -11,12 +12,7 @@ import { Badge } from "~/components/ui/badge";
 import { Select } from "~/components/ui/select";
 import { EmptyState } from "~/components/admin/empty-state";
 import { CommentThread } from "~/components/portal/comment-thread";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "~/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/components/ui/dialog";
 import { FileText, Upload, Download, Trash2, MessageSquare } from "lucide-react";
 
 export async function loader({ request, params }: Route.LoaderArgs) {
@@ -34,7 +30,11 @@ export async function action({ request, params }: Route.ActionArgs) {
     if (intent === "upload") {
       formData.delete("intent");
       await callPortalApi(request, (accessToken) =>
-        apiFetch(`/portal/projects/${params.id}/files`, { method: "POST", accessToken, body: formData }),
+        apiFetch(`/portal/projects/${params.id}/files`, {
+          method: "POST",
+          accessToken,
+          body: formData,
+        }),
       );
       return { ok: true };
     }
@@ -101,7 +101,7 @@ function uploaderId(ref: ProjectFile["uploadedBy"]) {
   return typeof ref === "string" ? ref : ref._id;
 }
 
-function UploadButton({ projectId }: { projectId: string }) {
+function UploadButton({ previous }: { previous?: ProjectFile }) {
   const fetcher = useFetcher<{ ok?: boolean; error?: string }>();
   const inputRef = useRef<HTMLInputElement>(null);
   const isUploading = fetcher.state !== "idle";
@@ -116,6 +116,12 @@ function UploadButton({ projectId }: { projectId: string }) {
   return (
     <fetcher.Form method="post" encType="multipart/form-data">
       <input type="hidden" name="intent" value="upload" />
+      {previous && (
+        <>
+          <input type="hidden" name="supersedes" value={previous._id} />
+          <input type="hidden" name="visibility" value={previous.visibility} />
+        </>
+      )}
       <input
         ref={inputRef}
         type="file"
@@ -123,9 +129,14 @@ function UploadButton({ projectId }: { projectId: string }) {
         className="hidden"
         onChange={(e) => e.target.form?.requestSubmit()}
       />
-      <Button type="button" size="sm" disabled={isUploading} onClick={() => inputRef.current?.click()}>
+      <Button
+        type="button"
+        size="sm"
+        disabled={isUploading}
+        onClick={() => inputRef.current?.click()}
+      >
         <Upload className="size-3.5" />
-        {isUploading ? "Uploading..." : "Upload file"}
+        {isUploading ? "Uploading..." : previous ? "Upload revision" : "Upload file"}
       </Button>
     </fetcher.Form>
   );
@@ -206,7 +217,13 @@ function DeleteFileButton({ id }: { id: string }) {
     <fetcher.Form method="post">
       <input type="hidden" name="intent" value="delete" />
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="outline" size="sm" disabled={isDeleting} aria-label="Delete file">
+      <Button
+        type="submit"
+        variant="outline"
+        size="sm"
+        disabled={isDeleting}
+        aria-label="Delete file"
+      >
         <Trash2 className="size-3.5" />
       </Button>
     </fetcher.Form>
@@ -216,6 +233,7 @@ function DeleteFileButton({ id }: { id: string }) {
 export default function PortalProjectFiles({ loaderData }: Route.ComponentProps) {
   const { files } = loaderData;
   const { user, isStaffOnProject, project } = useOutletContext<ProjectWorkspaceContext>();
+  const canManageFiles = user.role !== "user" || user.orgRole === "client_admin";
   const isStaff = user.role === "admin" || user.role === "manager";
 
   const team = project.team as ProjectStaffRef[];
@@ -226,40 +244,63 @@ export default function PortalProjectFiles({ loaderData }: Route.ComponentProps)
 
   return (
     <div>
-      <div className="mb-4 flex justify-end">
-        <UploadButton projectId={project._id} />
-      </div>
+      {canManageFiles && (
+        <div className="mb-4 flex justify-end">
+          <UploadButton />
+        </div>
+      )}
 
       {files.length === 0 ? (
-        <div className="rounded-lg border border-white/10 bg-white/[0.02]">
-          <EmptyState icon={FileText} title="No files yet" description="Upload deliverables, assets, or documents to share here." />
+        <div className="rounded-xl border border-border bg-card shadow-surface">
+          <EmptyState
+            icon={FileText}
+            title="No files yet"
+            description={
+              canManageFiles
+                ? "Upload deliverables, assets, or documents to share here."
+                : "Files shared with you will appear here."
+            }
+          />
         </div>
       ) : (
         <div className="space-y-2">
           {files.map((file) => (
             <div
+              id={"record-" + file._id}
               key={file._id}
-              className="flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.02] p-3.5"
+              className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card shadow-surface p-3.5"
             >
-              <FileText className="size-5 text-white/40 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-white truncate">
+              <FileText className="size-5 text-muted-foreground shrink-0" />
+              <div className="min-w-0 flex-1 basis-48">
+                <p className="text-sm text-foreground truncate">
                   {file.name}
-                  {file.version > 1 && <span className="text-white/30 ml-1.5">v{file.version}</span>}
+                  {file.version > 1 && (
+                    <span className="text-muted-foreground ml-1.5">v{file.version}</span>
+                  )}
                 </p>
-                <p className="text-xs text-white/40 mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {formatSize(file.size)} · Uploaded by {uploaderName(file.uploadedBy)}
                   {file.folder && ` · ${file.folder}`}
                 </p>
               </div>
+              {isStaffOnProject && !files.some((f) => f.supersedes === file._id) && (
+                <UploadButton previous={file} />
+              )}
               <VisibilityToggle file={file} isStaff={isStaffOnProject} />
-              <FileCommentsDialog file={file} isStaff={isStaff} currentUserId={user._id} mentionable={mentionable} />
-              <a href={`/portal/files/${file._id}/download`} target="_blank" rel="noreferrer">
-                <Button type="button" variant="outline" size="sm" aria-label="Download">
+              <FileCommentsDialog
+                file={file}
+                isStaff={isStaff}
+                currentUserId={user._id}
+                mentionable={mentionable}
+              />
+              <Button asChild variant="outline" size="sm" aria-label="Download">
+                <DownloadLink filename={file.name} href={`/portal/files/${file._id}/download`}>
                   <Download className="size-3.5" />
-                </Button>
-              </a>
-              {(isStaffOnProject || uploaderId(file.uploadedBy) === user._id) && <DeleteFileButton id={file._id} />}
+                </DownloadLink>
+              </Button>
+              {canManageFiles && (isStaffOnProject || uploaderId(file.uploadedBy) === user._id) && (
+                <DeleteFileButton id={file._id} />
+              )}
             </div>
           ))}
         </div>

@@ -132,7 +132,7 @@ export function CommentThread({
     const replies = fullPage ? (repliesByParent.get(c._id) ?? []) : [];
 
     return (
-      <div key={c._id} className={isReply ? "ml-8 mt-2" : ""}>
+      <div id={"record-" + c._id} key={c._id} className={isReply ? "ml-8 mt-2" : ""}>
         <div
           className={"flex gap-2.5 group" + (c.internal ? " opacity-75" : "")}
         >
@@ -141,7 +141,7 @@ export function CommentThread({
             className={fullPage ? "size-8 shrink-0" : "size-6 shrink-0"}
           >
             {url && <AvatarImage src={url} alt="" />}
-            <AvatarFallback className={fullPage ? "text-xs" : "text-[10px]"}>
+            <AvatarFallback className={fullPage ? "text-xs" : "text-xs"}>
               {initials(c.author)}
             </AvatarFallback>
           </Avatar>
@@ -150,25 +150,25 @@ export function CommentThread({
               <p
                 className={
                   fullPage
-                    ? "text-sm font-medium text-white"
-                    : "text-sm text-white"
+                    ? "text-sm font-medium text-foreground"
+                    : "text-sm text-foreground"
                 }
               >
                 {authorName(c.author)}
               </p>
               {c.internal && (
-                <span className="text-[9px] uppercase tracking-wide text-amber-400/80 border border-amber-400/30 rounded px-1">
+                <span className="text-[9px] uppercase tracking-wide text-warning-ink border border-amber-400/30 rounded px-1">
                   Internal
                 </span>
               )}
-              <p className="text-[10px] text-white/30">
+              <p className="text-xs text-muted-foreground">
                 {timeAgo(c.createdAt)}
               </p>
             </div>
             <p
               className={
                 (fullPage ? "text-sm" : "text-sm") +
-                " text-white/70 whitespace-pre-wrap mt-0.5"
+                " text-ink-secondary whitespace-pre-wrap mt-0.5"
               }
             >
               {c.body}
@@ -178,7 +178,7 @@ export function CommentThread({
               <button
                 type="button"
                 onClick={() => startReply(c)}
-                className="mt-1 inline-flex items-center gap-1 text-[11px] text-white/30 hover:text-white/60 transition-colors opacity-0 group-hover:opacity-100"
+                className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-ink-secondary transition-colors opacity-0 group-hover:opacity-100"
               >
                 <Reply className="size-3" />
                 Reply
@@ -195,7 +195,7 @@ export function CommentThread({
   return (
     <div className="space-y-4">
       {!fullPage && (
-        <div className="flex items-center gap-2 text-xs font-medium text-white/50 uppercase tracking-wide">
+        <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
           <MessageSquare className="size-3.5" />
           {comments.length === 0
             ? "No comments yet"
@@ -221,25 +221,25 @@ export function CommentThread({
                     {avatarUrl(c.author) && (
                       <AvatarImage src={avatarUrl(c.author)!} alt="" />
                     )}
-                    <AvatarFallback className="text-[10px]">
+                    <AvatarFallback className="text-xs">
                       {initials(c.author)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <p className="text-sm text-white">
+                      <p className="text-sm text-foreground">
                         {authorName(c.author)}
                       </p>
                       {c.internal && (
-                        <span className="text-[9px] uppercase tracking-wide text-amber-400/80 border border-amber-400/30 rounded px-1">
+                        <span className="text-[9px] uppercase tracking-wide text-warning-ink border border-amber-400/30 rounded px-1">
                           Internal
                         </span>
                       )}
-                      <p className="text-[10px] text-white/30">
+                      <p className="text-xs text-muted-foreground">
                         {timeAgo(c.createdAt)}
                       </p>
                     </div>
-                    <p className="text-sm text-white/70 whitespace-pre-wrap">
+                    <p className="text-sm text-ink-secondary whitespace-pre-wrap">
                       {c.body}
                     </p>
                   </div>
@@ -249,10 +249,10 @@ export function CommentThread({
       )}
 
       {fullPage && comments.length === 0 && (
-        <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.01] py-12 text-center">
-          <MessageSquare className="size-8 mx-auto text-white/15 mb-3" />
-          <p className="text-sm text-white/40 font-medium">No discussion yet</p>
-          <p className="text-xs text-white/25 mt-1">
+        <div className="rounded-xl border border-dashed border-border bg-card shadow-surface py-12 text-center">
+          <MessageSquare className="size-8 mx-auto text-muted-foreground mb-3" />
+          <p className="text-sm text-muted-foreground font-medium">No discussion yet</p>
+          <p className="text-xs text-muted-foreground mt-1">
             Start the conversation — ask questions, share context, or flag
             concerns.
           </p>
@@ -264,8 +264,8 @@ export function CommentThread({
         method="post"
         className={
           fullPage
-            ? "space-y-3 pt-4 border-t border-white/10 sticky bottom-0 bg-[#0a0a0b]/95 backdrop-blur-sm pb-2 -mx-5 px-5"
-            : "space-y-2 pt-2 border-t border-white/10"
+            ? "space-y-3 pt-4 border-t border-border sticky bottom-0 bg-card/95 backdrop-blur-sm pb-2 -mx-5 px-5"
+            : "space-y-2 pt-2 border-t border-border"
         }
         onSubmit={(e) => {
           if (!body.trim()) e.preventDefault();
@@ -277,18 +277,18 @@ export function CommentThread({
         {replyTo && <input type="hidden" name="parent" value={replyTo._id} />}
 
         {replyTo && (
-          <div className="flex items-center gap-2 text-xs text-white/40 bg-white/[0.03] rounded-md px-3 py-1.5">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground bg-card shadow-surface rounded-md px-3 py-1.5">
             <Reply className="size-3" />
             <span>
               Replying to{" "}
-              <span className="text-white/60 font-medium">
+              <span className="text-ink-secondary font-medium">
                 {authorName(replyTo.author)}
               </span>
             </span>
             <button
               type="button"
               onClick={() => setReplyTo(null)}
-              className="ml-auto text-white/30 hover:text-white/60"
+              className="ml-auto text-muted-foreground hover:text-ink-secondary"
             >
               ✕
             </button>
@@ -309,7 +309,7 @@ export function CommentThread({
               .map((member) => (
                 <label
                   key={member._id}
-                  className="flex items-center gap-1.5 text-xs text-white/50"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground"
                 >
                   <Checkbox
                     checked={mentions.includes(member._id)}
@@ -322,7 +322,7 @@ export function CommentThread({
         )}
         <div className="flex items-center justify-between">
           {isStaff ? (
-            <label className="flex items-center gap-1.5 text-xs text-white/50">
+            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Checkbox
                 checked={internal}
                 onCheckedChange={(v) => setInternal(v === true)}

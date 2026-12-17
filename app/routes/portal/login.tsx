@@ -36,13 +36,15 @@ export async function action({ request }: Route.ActionArgs) {
 
   try {
     // Visitor IP forwarded so the login rate limit is per visitor, not site-wide.
-    const result = await withClientContext(request, () => apiFetch<{
-      accessToken: string;
-      refreshToken: string;
-    }>("/auth/login", {
-      method: "POST",
-      body: { email, password },
-    }));
+    const result = await withClientContext(request, () =>
+      apiFetch<{
+        accessToken: string;
+        refreshToken: string;
+      }>("/auth/login", {
+        method: "POST",
+        body: { email, password },
+      }),
+    );
 
     const cookie = await createPortalSession(result, email);
     throw redirect("/portal", { headers: { "Set-Cookie": cookie } });
@@ -75,7 +77,7 @@ export default function PortalLogin() {
 
           <SectionBadge
             icon={<FiLock className="w-3.5 h-3.5 text-primary" />}
-            text="Client Portal"
+            text="Portal"
             badgeLabel="Sign in"
             color="#0a84ff"
           />
@@ -151,11 +153,7 @@ export default function PortalLogin() {
                   className="absolute inset-y-0 right-3.5 flex items-center text-gray-400 hover:text-white transition-colors cursor-pointer"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? (
-                    <FiEyeOff className="w-4 h-4" />
-                  ) : (
-                    <FiEye className="w-4 h-4" />
-                  )}
+                  {showPassword ? <FiEyeOff className="w-4 h-4" /> : <FiEye className="w-4 h-4" />}
                 </button>
               </div>
             </div>

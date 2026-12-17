@@ -7,8 +7,8 @@ import { LocalTime } from "~/components/ui/local-time";
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-white/50">{label}</dt>
-      <dd className="text-white/90 text-right">{children}</dd>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="text-foreground text-right">{children}</dd>
     </div>
   );
 }
@@ -54,15 +54,15 @@ export function LeadPipelineCard({ lead }: { lead: LeadPipelineFields }) {
         </dl>
 
         {lead.internalNotes && (
-          <div className="pt-3 border-t border-white/10 text-sm">
-            <p className="text-white/50 mb-1">Internal notes</p>
-            <p className="text-white/70 whitespace-pre-wrap">{lead.internalNotes}</p>
+          <div className="pt-3 border-t border-border text-sm">
+            <p className="text-muted-foreground mb-1">Internal notes</p>
+            <p className="text-ink-secondary whitespace-pre-wrap">{lead.internalNotes}</p>
           </div>
         )}
 
         {attributionRows.length > 0 && (
-          <div className="pt-3 border-t border-white/10">
-            <p className="text-white/50 text-sm mb-2">Attribution</p>
+          <div className="pt-3 border-t border-border">
+            <p className="text-muted-foreground text-sm mb-2">Attribution</p>
             <dl className="space-y-2 text-sm">
               {attributionRows.map(([label, value]) => (
                 <Row key={label} label={label}>

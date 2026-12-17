@@ -87,10 +87,10 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
+    <section className="rounded-xl border border-border bg-card shadow-surface p-5">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h2 className="flex items-center gap-2 text-sm font-medium text-white">
-          <Icon className="size-4 text-white/50" aria-hidden="true" />
+        <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
           {title}
         </h2>
         {action}
@@ -103,16 +103,16 @@ function Card({
 function StaffPill({ staff }: { staff: ProjectStaffRef }) {
   const initials = `${staff.firstName[0] ?? ""}${staff.lastName[0] ?? ""}`.toUpperCase();
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
+    <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card shadow-surface px-3 py-2">
       <Avatar size="sm">
         {staff.avatar && <AvatarImage src={staff.avatar} alt="" />}
-        <AvatarFallback className="text-[10px]">{initials}</AvatarFallback>
+        <AvatarFallback className="text-xs">{initials}</AvatarFallback>
       </Avatar>
       <div className="min-w-0">
-        <p className="text-sm text-white truncate">
+        <p className="text-sm text-foreground truncate">
           {staff.firstName} {staff.lastName}
         </p>
-        {staff.title && <p className="text-xs text-white/40 truncate">{staff.title}</p>}
+        {staff.title && <p className="text-xs text-muted-foreground truncate">{staff.title}</p>}
       </div>
     </div>
   );
@@ -121,8 +121,8 @@ function StaffPill({ staff }: { staff: ProjectStaffRef }) {
 function BudgetRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm">
-      <dt className="text-white/50">{label}</dt>
-      <dd className={strong ? "font-semibold text-white" : "text-white/80"}>{value}</dd>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={strong ? "font-semibold text-foreground" : "text-ink-secondary"}>{value}</dd>
     </div>
   );
 }
@@ -143,11 +143,14 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
 
   return (
     <div>
-      {project.description && <p className="text-sm text-white/60 mb-6 max-w-3xl">{project.description}</p>}
+      {project.onboarding==="pending"&&<Link to={`/portal/projects/${project._id}/onboarding`} className="block mb-5 p-4 border rounded-xl text-primary text-sm font-semibold bg-card hover:bg-accent">Open onboarding checklist →</Link>}
+      {project.description && <p className="text-sm text-ink-secondary mb-6 max-w-3xl">{project.description}</p>}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6 min-w-0">
-          {attention && <ActionInbox summary={attention.summary} compact />}
+          {attention ? <ActionInbox summary={attention.summary} compact /> : (
+            <p role="status" className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">Pending items couldn’t be loaded. Refresh to retry.</p>
+          )}
 
           <Card
             icon={Megaphone}
@@ -155,7 +158,7 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
             action={
               <Link
                 to={projectPath(project._id, "updates")}
-                className="inline-flex items-center gap-1 text-xs text-[#0A84FF] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
               >
                 All updates <ArrowRight className="size-3" aria-hidden="true" />
               </Link>
@@ -163,21 +166,21 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
           >
             {latestUpdate ? (
               <div>
-                <p className="text-sm font-medium text-white">{latestUpdate.title}</p>
-                <p className="text-xs text-white/40 mt-0.5">
+                <p className="text-sm font-medium text-foreground">{latestUpdate.title}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
                   <LocalTime value={latestUpdate.publishedAt ?? latestUpdate.createdAt} />
                   {latestUpdate.progressValue !== undefined && <> · PM estimate {latestUpdate.progressValue}%</>}
                 </p>
-                <p className="text-sm text-white/65 mt-2 whitespace-pre-wrap line-clamp-4">{latestUpdate.body}</p>
+                <p className="text-sm text-ink-secondary mt-2 whitespace-pre-wrap line-clamp-4">{latestUpdate.body}</p>
               </div>
             ) : (
-              <p className="text-sm text-white/40">No updates have been posted yet.</p>
+              <p className="text-sm text-muted-foreground">No updates have been posted yet.</p>
             )}
           </Card>
 
           <Card icon={History} title="Recent activity">
             {activity.length === 0 ? (
-              <p className="text-sm text-white/40">Nothing has happened on this project yet.</p>
+              <p className="text-sm text-muted-foreground">Nothing has happened on this project yet.</p>
             ) : (
               <ul className="space-y-1">
                 {activity.map((item) => {
@@ -186,11 +189,11 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
                     <li key={`${item.type}-${item._id}`}>
                       <Link
                         to={item.link}
-                        className="flex items-start gap-3 rounded-md px-2 py-1.5 -mx-2 hover:bg-white/5 transition-colors"
+                        className="flex items-start gap-3 rounded-md px-2 py-1.5 -mx-2 hover:bg-muted transition-colors"
                       >
-                        <Icon className="size-4 mt-0.5 shrink-0 text-white/40" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 text-sm text-white/80 truncate">{item.title}</span>
-                        <span className="shrink-0 text-xs text-white/35">
+                        <Icon className="size-4 mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span className="min-w-0 flex-1 text-sm text-ink-secondary truncate">{item.title}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">
                           <LocalTime value={item.at} />
                         </span>
                       </Link>
@@ -209,7 +212,7 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
             action={
               <Link
                 to={projectPath(project._id, "timeline")}
-                className="inline-flex items-center gap-1 text-xs text-[#0A84FF] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
               >
                 Timeline <ArrowRight className="size-3" aria-hidden="true" />
               </Link>
@@ -218,20 +221,20 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
             {next ? (
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium text-white">{next.title}</p>
+                  <p className="text-sm font-medium text-foreground">{next.title}</p>
                   {isMilestoneLate(next) && <Badge variant="destructive">Late</Badge>}
                 </div>
-                <p className="text-xs text-white/45 mt-1">
+                <p className="text-xs text-muted-foreground mt-1">
                   {next.dueDate ? `Due ${formatDate(next.dueDate)}` : "No date yet"}
                 </p>
               </div>
             ) : allDone ? (
-              <p className="flex items-center gap-2 text-sm text-white/60">
-                <CheckCircle2 className="size-4 text-emerald-400" aria-hidden="true" />
+              <p className="flex items-center gap-2 text-sm text-ink-secondary">
+                <CheckCircle2 className="size-4 text-success-ink" aria-hidden="true" />
                 Every milestone is done.
               </p>
             ) : (
-              <p className="text-sm text-white/40">No milestones have been added yet.</p>
+              <p className="text-sm text-muted-foreground">No milestones have been added yet.</p>
             )}
           </Card>
 
@@ -259,13 +262,13 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
             <div className="space-y-2">
               {pm && (
                 <div>
-                  <p className="text-[11px] uppercase tracking-wide text-white/30 mb-1.5">Project manager</p>
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1.5">Project manager</p>
                   <StaffPill staff={pm} />
                 </div>
               )}
               {team.length > 0 && (
                 <div className="pt-2">
-                  <p className="text-[11px] uppercase tracking-wide text-white/30 mb-1.5">Team</p>
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground mb-1.5">Team</p>
                   <div className="space-y-2">
                     {team.map((member) => (
                       <StaffPill key={member._id} staff={member} />
@@ -273,7 +276,7 @@ export default function PortalProjectOverview({ loaderData }: Route.ComponentPro
                   </div>
                 </div>
               )}
-              {!pm && team.length === 0 && <p className="text-sm text-white/40">No one has been assigned yet.</p>}
+              {!pm && team.length === 0 && <p className="text-sm text-muted-foreground">No one has been assigned yet.</p>}
             </div>
           </Card>
         </div>

@@ -33,7 +33,7 @@ export function PaymentMethodFields({
           return (
             <label
               key={value}
-              className={`flex items-start gap-2.5 rounded-lg border border-white/10 px-3 py-2.5 ${isDisabled ? "opacity-50" : "cursor-pointer"}`}
+              className={`flex items-start gap-2.5 rounded-lg border border-border px-3 py-2.5 ${isDisabled ? "opacity-50" : "cursor-pointer"}`}
             >
               {isDisabled && ticked.includes(value) && <input type="hidden" name="paymentMethods" value={value} />}
               <Checkbox
@@ -44,10 +44,10 @@ export function PaymentMethodFields({
                 className="mt-0.5"
               />
               <span className="min-w-0">
-                <span className="block text-sm text-white/80">
+                <span className="block text-sm text-ink-secondary">
                   {value === "other" && setup.otherName ? setup.otherName : label}
                 </span>
-                <span className="block text-xs text-white/60">
+                <span className="block text-xs text-ink-secondary">
                   {!isConfigured ? "Not set up yet" : unsupported ? `Unavailable for ${code}` : note}
                 </span>
               </span>
@@ -56,7 +56,7 @@ export function PaymentMethodFields({
         })}
       </div>
       {missing && !allowUnconfigured && (
-        <p className="text-xs text-white/40">
+        <p className="text-xs text-muted-foreground">
           Set up the greyed-out ones in{" "}
           <Link to="/cpadmin/settings" className="text-primary-bright hover:underline">
             Settings

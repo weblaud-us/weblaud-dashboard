@@ -72,10 +72,10 @@ export function SignaturePad({ name }: { name: string }) {
         onPointerMove={draw}
         onPointerUp={stop}
         onPointerLeave={stop}
-        className="w-full max-w-[400px] h-[120px] rounded-lg border border-white/15 bg-black/40 touch-none cursor-crosshair"
+        className="w-full max-w-[400px] h-[120px] rounded-lg border border-white/15 bg-black/40 dashboard:bg-slate-900 touch-none cursor-crosshair"
       />
       <div className="flex items-center justify-between">
-        <p className="text-[11px] text-white/40">Optional — draw your signature above</p>
+        <p className="text-[11px] text-white/40 dashboard:text-muted-foreground">Optional — draw your signature above</p>
         {hasDrawn && (
           <Button type="button" variant="ghost" size="sm" onClick={clear}>
             <Eraser className="size-3.5" />

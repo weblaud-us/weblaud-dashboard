@@ -134,7 +134,7 @@ export default function EditProject({ loaderData }: Route.ComponentProps) {
               <CardTitle className="text-base">Media</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-3 rounded-lg border border-white/10 p-4">
+              <div className="space-y-3 rounded-lg border border-border p-4">
                 <Label>Cover image</Label>
                 {project.coverImage && (
                   <img
@@ -143,7 +143,7 @@ export default function EditProject({ loaderData }: Route.ComponentProps) {
                     className="h-32 w-32 rounded-md object-cover"
                   />
                 )}
-                <label className="flex items-center gap-2 text-sm text-white/70">
+                <label className="flex items-center gap-2 text-sm text-ink-secondary">
                   <Checkbox
                     checked={replaceCover}
                     onCheckedChange={(v) => setReplaceCover(v === true)}
@@ -165,14 +165,14 @@ export default function EditProject({ loaderData }: Route.ComponentProps) {
                 />
               </div>
 
-              <div className="space-y-3 rounded-lg border border-white/10 p-4">
+              <div className="space-y-3 rounded-lg border border-border p-4">
                 <Label>Detail images</Label>
                 {(project.detailImages ?? []).length === 0 && (
-                  <p className="text-white/40 text-sm">No detail images yet.</p>
+                  <p className="text-muted-foreground text-sm">No detail images yet.</p>
                 )}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {(project.detailImages ?? []).map((url, i) => (
-                    <label key={url} className="space-y-1 text-xs text-white/60">
+                    <label key={url} className="space-y-1 text-xs text-ink-secondary">
                       <img
                         src={detailImageUrls[i]}
                         alt=""
@@ -254,12 +254,14 @@ export default function EditProject({ loaderData }: Route.ComponentProps) {
         </div>
 
         {actionData?.error && (
-          <p className="text-red-400 text-sm">{actionData.error}</p>
+          <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>
         )}
 
-        <Button type="submit" disabled={isSubmitting}>
+        <div className="form-actions">
+          <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving..." : "Save Changes"}
         </Button>
+        </div>
       </Form>
     </div>
   );

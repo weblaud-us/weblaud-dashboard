@@ -1,3 +1,6 @@
+import { outstandingByCurrency } from "~/lib/portal-progress";
+import { RecordFilters, useAttentionFilter } from "~/components/admin/attention-filter";
+import { matchesSearch, invoiceStatuses as INVOICE_STATUS_LABEL } from "~/lib/attention";
 import { Link, redirect } from "react-router";
 import type { Route } from "./+types/billing";
 import { apiFetch, ApiError } from "~/lib/api.server";
@@ -15,8 +18,12 @@ import { CLIENT_STATUS_LABEL, STATUS_VARIANT, documentTypeLabel } from "~/lib/do
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requirePortalUser(request);
   const [invoices, contracts] = await Promise.all([
-    callPortalApi(request, (accessToken) => apiFetch<Invoice[]>("/portal/invoices", { accessToken })),
-    callPortalApi(request, (accessToken) => apiFetch<Contract[]>("/portal/contracts", { accessToken })),
+    callPortalApi(request, (accessToken) =>
+      apiFetch<Invoice[]>("/portal/invoices", { accessToken }),
+    ),
+    callPortalApi(request, (accessToken) =>
+      apiFetch<Contract[]>("/portal/contracts", { accessToken }),
+    ),
   ]);
   return { user, invoices, contracts };
 }
@@ -39,16 +46,10 @@ export async function action({ request }: Route.ActionArgs) {
   }
 }
 
-const INVOICE_STATUS_LABEL: Record<Invoice["status"], string> = {
-  draft: "Draft",
-  sent: "Awaiting payment",
-  paid: "Paid",
-  partially_paid: "Partially paid",
-  overdue: "Overdue",
-  void: "Void",
-};
-
-const INVOICE_STATUS_VARIANT: Record<Invoice["status"], "default" | "secondary" | "outline" | "destructive"> = {
+const INVOICE_STATUS_VARIANT: Record<
+  Invoice["status"],
+  "default" | "secondary" | "outline" | "destructive"
+> = {
   draft: "secondary",
   sent: "outline",
   paid: "default",
@@ -69,43 +70,32 @@ function projectRef(ref: Invoice["project"] | Contract["project"]) {
   return ref && typeof ref === "object" ? ref : undefined;
 }
 
-/**
- * Σ per currency across everything still owed — sent/overdue invoices count
- * their full total (they have zero payments by construction: any payment
- * flips them to paid/partially_paid — see InvoiceService.settleFromLedger),
- * partially_paid counts only the remaining balance. Grouped by currency,
- * never summed across currencies — no FX conversion anywhere in this system.
- */
-function outstandingByCurrency(invoices: Invoice[]): [string, number][] {
-  const totals = new Map<string, number>();
-  for (const inv of invoices) {
-    let owed = 0;
-    if (inv.status === "sent" || inv.status === "overdue") owed = inv.total;
-    else if (inv.status === "partially_paid") owed = inv.total - (inv.amountPaid ?? 0);
-    else continue;
-    totals.set(inv.currency, (totals.get(inv.currency) ?? 0) + owed);
-  }
-  return [...totals.entries()];
-}
-
 export default function PortalBilling({ loaderData }: Route.ComponentProps) {
   const { user, invoices, contracts } = loaderData;
   const canPay = user.role === "admin" || user.orgRole === "client_admin";
   const outstanding = outstandingByCurrency(invoices);
+  const filters = useAttentionFilter("invoices");
+  const visible = invoices.filter(
+    (invoice) =>
+      (!filters.status || filters.status === invoice.status) &&
+      matchesSearch(filters.query, invoice.number, projectRef(invoice.project)?.name),
+  );
 
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-2xl font-semibold text-white tracking-tight">Billing</h1>
-        <p className="text-sm text-white/50 mt-1">Every invoice and contract across your projects, in one place.</p>
+        <h1 className="text-2xl font-semibold text-foreground tracking-tight">Billing</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Every invoice and contract across your projects, in one place.
+        </p>
       </div>
 
       {outstanding.length > 0 && (
-        <div className="mb-8 rounded-xl border border-[#0A84FF]/25 bg-[#0A84FF]/[0.06] p-5">
-          <p className="text-sm font-medium text-white mb-2">Outstanding</p>
+        <div className="mb-8 rounded-xl border border-primary/25 bg-primary/[0.06] p-5">
+          <p className="text-sm font-medium text-foreground mb-2">Outstanding</p>
           <div className="flex flex-wrap gap-x-6 gap-y-1">
             {outstanding.map(([currency, amount]) => (
-              <p key={currency} className="text-2xl font-semibold text-white tabular-nums">
+              <p key={currency} className="text-2xl font-semibold text-foreground tabular-nums">
                 {money(amount, currency)}
               </p>
             ))}
@@ -114,21 +104,42 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
       )}
 
       <div className="mb-10">
-        <h2 className="text-sm font-medium text-white mb-4">Invoices</h2>
+        <h2 className="text-sm font-medium text-foreground mb-4">Invoices</h2>
+        {invoices.length > 0 && (invoices.length > 1 || filters.status || filters.query) && (
+          <RecordFilters
+            filters={filters}
+            placeholder="Search number or project"
+            shown={visible.length}
+            total={invoices.length}
+            available={new Set(invoices.map((invoice) => invoice.status))}
+          />
+        )}
         {invoices.length === 0 ? (
-          <div className="rounded-lg border border-white/10 bg-white/[0.02]">
-            <EmptyState icon={Receipt} title="No invoices yet" description="Invoices will show up here once raised." />
+          <div className="rounded-xl border border-border bg-card shadow-surface">
+            <EmptyState
+              icon={Receipt}
+              title="No invoices yet"
+              description="Invoices will show up here once raised."
+            />
           </div>
+        ) : visible.length === 0 ? (
+          <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
+            No invoices match these filters.
+          </p>
         ) : (
           <div className="space-y-3">
-            {invoices.map((invoice) => {
+            {visible.map((invoice) => {
               const project = projectRef(invoice.project);
               return (
-                <div key={invoice._id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-medium text-white">{invoice.number}</p>
-                      <p className="text-xs text-white/40 mt-0.5">
+                <div
+                  id={"record-" + invoice._id}
+                  key={invoice._id}
+                  className="rounded-xl border border-border bg-card shadow-surface p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+                      <p className="font-medium text-foreground">{invoice.number}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {project && <>{project.name} &middot; </>}
                         Due {invoice.dueOnReceipt ? "upon receipt" : formatDate(invoice.dueDate)}
                       </p>
@@ -138,29 +149,36 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
                     </Badge>
                   </div>
 
-                  <p className="text-lg font-semibold text-white mt-2">
+                  <p className="text-lg font-semibold text-foreground mt-2">
                     {invoice.total.toFixed(2)} {invoice.currency}
                     {invoice.status === "partially_paid" && (
-                      <span className="text-sm font-normal text-white/40">
+                      <span className="text-sm font-normal text-muted-foreground">
                         {" "}
-                        &middot; {(invoice.total - (invoice.amountPaid ?? 0)).toFixed(2)} {invoice.currency}{" "}
-                        remaining
+                        &middot; {(invoice.total - (invoice.amountPaid ?? 0)).toFixed(2)}{" "}
+                        {invoice.currency} remaining
                       </span>
                     )}
                   </p>
 
-                  <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center gap-2">
-                    <a href={`/portal/invoices/${invoice._id}/pdf`} target="_blank" rel="noreferrer">
-                      <Button type="button" size="sm" variant="outline">
+                  <div className="mt-3 pt-3 border-t border-border flex flex-wrap items-center gap-2">
+                    <Button asChild variant="outline" size="sm">
+                      <Link to={`/portal/invoices/${invoice._id}/history`}>Payment history</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <a
+                        href={`/portal/invoices/${invoice._id}/pdf`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
                         <Download className="size-3.5" />
                         PDF
-                      </Button>
-                    </a>
+                      </a>
+                    </Button>
                     {canPay && <PayButtons invoice={invoice} />}
                     {project && (
                       <Link
                         to={projectPath(project._id, "invoices")}
-                        className="text-xs text-white/40 hover:text-white transition-colors ml-auto"
+                        className="text-xs text-muted-foreground hover:text-foreground transition-colors ml-auto"
                       >
                         View in project
                       </Link>
@@ -174,9 +192,9 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
       </div>
 
       <div>
-        <h2 className="text-sm font-medium text-white mb-4">Contracts</h2>
+        <h2 className="text-sm font-medium text-foreground mb-4">Contracts</h2>
         {contracts.length === 0 ? (
-          <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+          <div className="rounded-xl border border-border bg-card shadow-surface">
             <EmptyState
               icon={FileSignature}
               title="No contracts yet"
@@ -190,23 +208,28 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
               return (
                 <div
                   key={contract._id}
-                  className="rounded-xl border border-white/10 bg-white/[0.02] p-4 flex items-center justify-between gap-3"
+                  className="rounded-xl border border-border bg-card shadow-surface p-4 flex flex-wrap items-center justify-between gap-3"
                 >
-                  <div className="min-w-0">
-                    <p className="font-medium text-white truncate">{contract.title}</p>
-                    <p className="text-xs text-white/40 mt-0.5">
-                      {documentTypeLabel(contract.type)} &middot;{" "}
-                      {project?.name ?? "Account-wide"} &middot; v{contract.version}
+                  <div className="min-w-0 flex-1 basis-52">
+                    <p className="font-medium text-foreground [overflow-wrap:anywhere]">
+                      {contract.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {documentTypeLabel(contract.type)} &middot; {project?.name ?? "Account-wide"}{" "}
+                      &middot; v{contract.version}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <Badge variant={STATUS_VARIANT[contract.status]}>
+                  <div className="flex min-w-0 flex-wrap items-center gap-3">
+                    <Badge
+                      variant={STATUS_VARIANT[contract.status]}
+                      className="max-w-full whitespace-normal"
+                    >
                       {CLIENT_STATUS_LABEL[contract.status]}
                     </Badge>
                     {project ? (
                       <Link
                         to={projectPath(project._id, "contract")}
-                        className="inline-flex items-center gap-1 text-xs text-[#0A84FF] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                       >
                         <ExternalLink className="size-3" />
                         Open
@@ -215,15 +238,13 @@ export default function PortalBilling({ loaderData }: Route.ComponentProps) {
                       // Account-level documents belong to no project, so they
                       // open on the portal's documents page — where they can
                       // also be signed, which a bare PDF link can't do.
-                      (
-                        <Link
-                          to="/portal/documents"
-                          className="inline-flex items-center gap-1 text-xs text-[#0A84FF] hover:underline"
-                        >
-                          <ExternalLink className="size-3" />
-                          Open
-                        </Link>
-                      )
+                      <Link
+                        to="/portal/documents"
+                        className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      >
+                        <ExternalLink className="size-3" />
+                        Open
+                      </Link>
                     )}
                   </div>
                 </div>

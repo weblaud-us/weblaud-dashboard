@@ -81,12 +81,14 @@ export default function NewService() {
         </Card>
 
         {actionData?.error && (
-          <p className="text-red-400 text-sm">{actionData.error}</p>
+          <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>
         )}
 
-        <Button type="submit" disabled={isSubmitting}>
+        <div className="form-actions">
+          <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Creating..." : "Create Service"}
         </Button>
+        </div>
       </Form>
     </div>
   );

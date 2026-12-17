@@ -85,19 +85,19 @@ export function InvoiceSettingsForm({ settings }: { settings: InvoiceSettings })
           <input type="hidden" name="intent" value="invoice-settings" />
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-white/80">From</legend>
+            <legend className="text-sm font-medium text-ink-secondary">From</legend>
             <div className="grid gap-3 sm:grid-cols-2">{COMPANY_FIELDS.map((field) => input(field))}</div>
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-white/80">Bank transfer</legend>
+            <legend className="text-sm font-medium text-ink-secondary">Bank transfer</legend>
             {!settings.accountNumber && (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-warning-ink">
                 No account number saved yet, so invoices leave out the bank details.
               </p>
             )}
             <div className="grid gap-3 sm:grid-cols-2">{ACCOUNT_FIELDS.map((field) => input(field))}</div>
-            <p className="text-xs text-white/40">Invoices in a different currency don't show this account.</p>
+            <p className="text-xs text-muted-foreground">Invoices in a different currency don't show this account.</p>
             {input(["paymentHint", "Small print under the account"])}
             <div className="space-y-2">
               <Label htmlFor="paymentNotes">Text in the black "Pay" box (one sentence per line)</Label>
@@ -111,8 +111,8 @@ export function InvoiceSettingsForm({ settings }: { settings: InvoiceSettings })
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-white/80">Online payment</legend>
-            <p className="text-xs text-white/40">
+            <legend className="text-sm font-medium text-ink-secondary">Online payment</legend>
+            <p className="text-xs text-muted-foreground">
               Each one becomes a button on the invoice. Stripe and PayPal take their fee out of what you receive.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -121,7 +121,7 @@ export function InvoiceSettingsForm({ settings }: { settings: InvoiceSettings })
               {input(["otherName", "Another method: name"], "Payoneer")}
               {input(["otherLink", "Another method: link"], "https://")}
             </div>
-            <p className="text-xs text-white/60">
+            <p className="text-xs text-ink-secondary">
               {settings.configuredMethods.includes("card")
                 ? "Card payments: Stripe is connected."
                 : "Card payments: Stripe isn't connected. Its keys go in the backend server's .env file (STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET), not here."}
@@ -129,19 +129,19 @@ export function InvoiceSettingsForm({ settings }: { settings: InvoiceSettings })
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-white/80">Ticked on new invoices</legend>
+            <legend className="text-sm font-medium text-ink-secondary">Ticked on new invoices</legend>
             <PaymentMethodFields
               setup={paymentSetup(settings)}
               ticked={settings.defaultPaymentMethods}
               allowUnconfigured
             />
-            <p className="text-xs text-white/40">
+            <p className="text-xs text-muted-foreground">
               You can change this on each invoice. A method that isn't set up is never printed.
             </p>
           </fieldset>
 
           <fieldset className="space-y-3">
-            <legend className="text-sm font-medium text-white/80">Terms</legend>
+            <legend className="text-sm font-medium text-ink-secondary">Terms</legend>
             <div className="space-y-2">
               <Label htmlFor="defaultTerms">Default terms for new invoices (one per line)</Label>
               <Textarea
@@ -150,7 +150,7 @@ export function InvoiceSettingsForm({ settings }: { settings: InvoiceSettings })
                 className="h-32"
                 defaultValue={settings.defaultTerms.join("\n")}
               />
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-muted-foreground">
                 {"{client}"} becomes the client's name and {"{due}"} becomes "upon receipt" or "by" the due date.
               </p>
             </div>

@@ -1,4 +1,4 @@
-import { Link, useFetcher } from "react-router";
+import { Link, useFetcher, useParams } from "react-router";
 import {
   AtSign,
   CheckCircle2,
@@ -41,8 +41,8 @@ function InboxItem({ item, isMention }: { item: AttentionItem; isMention: boolea
 
   const text = (
     <>
-      <span className="text-white/80">{item.title}</span>{" "}
-      <span className="text-white/35">· {item.meta}</span>
+      <span className="text-ink-secondary">{item.title}</span>{" "}
+      <span className="text-muted-foreground">· {item.meta}</span>
     </>
   );
 
@@ -50,12 +50,12 @@ function InboxItem({ item, isMention }: { item: AttentionItem; isMention: boolea
     <Link
       to={item.link}
       onClick={markRead}
-      className="block truncate rounded px-1 -mx-1 py-0.5 text-xs hover:bg-white/5 transition-colors"
+      className="block rounded-md px-2 -mx-2 py-2.5 min-h-11 text-sm hover:bg-accent transition-colors"
     >
       {text}
     </Link>
   ) : (
-    <p className="truncate py-0.5 text-xs">{text}</p>
+    <p className="py-2 text-sm">{text}</p>
   );
 }
 
@@ -72,13 +72,16 @@ function Group({
   tone?: "warn";
   isMention: boolean;
 }) {
+  const { id } = useParams();
   return (
-    <div className="rounded-lg border border-white/10 bg-black/20 p-3.5 min-w-0">
+    <div className="rounded-lg border bg-card p-4 shadow-surface min-w-0">
       <div className="flex items-center gap-2 mb-2">
-        <Icon className={cn("size-4 shrink-0", tone === "warn" ? "text-amber-400" : "text-[#0A84FF]")} />
-        <p className="text-sm font-medium text-white">
+        <Icon
+          className={cn("size-4 shrink-0", tone === "warn" ? "text-warning-ink" : "text-primary")}
+        />
+        <p className="text-sm font-medium text-foreground">
           {label}
-          <span className="ml-1.5 text-white/40 font-normal">{group.count}</span>
+          <span className="ml-1.5 text-muted-foreground font-normal">{group.count}</span>
         </p>
       </div>
       <div className="space-y-0.5">
@@ -86,9 +89,12 @@ function Group({
           <InboxItem key={item._id} item={item} isMention={isMention} />
         ))}
         {group.count > group.items.length && (
-          <p className="pt-1 text-[11px] text-white/35">
-            +{group.count - group.items.length} more
-          </p>
+          <Link
+            className="pt-1 text-xs font-medium text-primary"
+            to={id ? "/portal/today?project=" + id : "/portal/today"}
+          >
+            View all actions
+          </Link>
         )}
       </div>
     </div>
@@ -115,11 +121,11 @@ export function ActionInbox({
     return (
       <div
         className={cn(
-          "flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.02] text-sm text-white/55",
+          "flex items-center gap-2.5 rounded-xl border border-border bg-card shadow-surface text-sm text-muted-foreground",
           compact ? "p-4" : "mb-8 p-5",
         )}
       >
-        <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
+        <CheckCircle2 className="size-4 text-success-ink shrink-0" />
         You're all caught up.
       </div>
     );
@@ -129,17 +135,22 @@ export function ActionInbox({
     <section
       aria-label={title}
       className={cn(
-        "rounded-xl border border-[#0A84FF]/25 bg-[#0A84FF]/[0.06]",
+        "rounded-xl border border-primary/20 bg-accent/60",
         compact ? "p-4" : "mb-8 p-5",
       )}
     >
-      <h2 className="text-sm font-medium text-white mb-3.5">
+      <h2 className="text-base font-semibold text-foreground mb-4">
         {title}
-        <span className="ml-2 inline-flex min-w-[20px] h-5 items-center justify-center rounded-full bg-[#0A84FF]/20 px-1.5 text-[11px] font-semibold text-[#0A84FF]">
+        <span className="ml-2 inline-flex min-w-[20px] h-5 items-center justify-center rounded-full bg-primary/20 px-1.5 text-xs font-semibold text-primary">
           {summary.total}
         </span>
       </h2>
-      <div className={cn("grid grid-cols-1 gap-3", !compact && "sm:grid-cols-2 lg:grid-cols-3")}>
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-3",
+          !compact && "grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))]",
+        )}
+      >
         {groups.map(({ key, label, icon, tone }) => (
           <Group
             key={key}

@@ -74,10 +74,11 @@ export async function action({ request, params }: Route.ActionArgs) {
 
 export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
   const { entry, history, settings } = loaderData;
-  const { base, canEdit } = useFinance();
+  const { base, canEdit: allowed } = useFinance();
   const [form, setForm] = useState<EntryFormMode | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const restore = useFetcher<typeof action>();
+  const canEdit = allowed && !entry.source;
   const isDeleted = !!entry.deletedAt;
 
   // A duplicate opens its own page: close whatever was open here.
@@ -101,12 +102,17 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
     [
       "Worth",
       <span className="tabular-nums">
-        {formatBdt(entry.value.bdt, { exact: true })} <span className="text-white/45">{formatUsd(entry.value.usd)}</span>
+        {formatBdt(entry.value.bdt, { exact: true })}{" "}
+        <span className="text-muted-foreground">{formatUsd(entry.value.usd)}</span>
       </span>,
     ],
   ];
   if (entry.category) rows.push(["Category", entry.category]);
-  if (personLabel) rows.push([personLabel, entry.person?.name ?? (entry.type === "expense" ? "The company" : "—")]);
+  if (personLabel)
+    rows.push([
+      personLabel,
+      entry.person?.name ?? (entry.type === "expense" ? "The company" : "—"),
+    ]);
   if (entry.note) rows.push(["Note", <span className="whitespace-pre-wrap">{entry.note}</span>]);
 
   return (
@@ -128,16 +134,24 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
                 </restore.Form>
               ) : (
                 <>
-                  <Button size="sm" variant="outline" onClick={() => setForm({ kind: "edit", entry })}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setForm({ kind: "edit", entry })}
+                  >
                     <Pencil className="size-3.5" />
                     Edit
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => setForm({ kind: "duplicate", entry })}>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setForm({ kind: "duplicate", entry })}
+                  >
                     <Copy className="size-3.5" />
                     Duplicate
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => setIsDeleting(true)}>
-                    <Trash2 className="size-3.5 text-red-400" />
+                    <Trash2 className="size-3.5 text-danger-ink" />
                     Delete
                   </Button>
                 </>
@@ -147,44 +161,55 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
         }
       />
 
+      {entry.source && (
+        <a className="text-primary" href={base + "/payroll?month=" + entry.source.month}>
+          Recorded by Payroll · {entry.source.month} →
+        </a>
+      )}
       {isDeleted && (
-        <div role="status" className="rounded-lg border border-red-400/25 bg-red-400/[0.06] p-3 text-sm text-white/75">
-          Deleted by {entry.deletedBy?.name ?? "someone"} on <LocalTime value={entry.deletedAt!} withTime />.
-          It counts in no total.
+        <div
+          role="status"
+          className="rounded-lg border border-red-400/25 bg-red-400/[0.06] p-3 text-sm text-ink-secondary"
+        >
+          Deleted by {entry.deletedBy?.name ?? "someone"} on{" "}
+          <LocalTime value={entry.deletedAt!} withTime />. It counts in no total.
           {entry.deleteReason && (
             <>
               {" "}
-              <span className="text-white/45">Reason:</span> {entry.deleteReason}
+              <span className="text-muted-foreground">Reason:</span> {entry.deleteReason}
             </>
           )}
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr] items-start">
-        <section className="rounded-xl border border-white/10 bg-card-bg p-5">
+        <section className="rounded-xl border border-border bg-card shadow-surface p-5">
           <dl className="space-y-3 text-sm">
             {rows.map(([label, value]) => (
               <div key={label} className="grid grid-cols-[7.5rem_1fr] gap-3">
-                <dt className="text-white/50">{label}</dt>
-                <dd className="min-w-0 break-words text-white/90">{value}</dd>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="min-w-0 break-words text-foreground">{value}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-5 border-t border-white/10 pt-3 text-xs text-white/40">
+          <p className="mt-5 border-t border-border pt-3 text-xs text-muted-foreground">
             Added by {entry.createdBy.name} on <LocalTime value={entry.createdAt} withTime />
             {entry.updatedAt !== entry.createdAt && (
               <>
                 {" "}
-                · last changed by {entry.updatedBy.name} on <LocalTime value={entry.updatedAt} withTime />
+                · last changed by {entry.updatedBy.name} on{" "}
+                <LocalTime value={entry.updatedAt} withTime />
               </>
             )}
           </p>
         </section>
 
-        <section className="rounded-xl border border-white/10 bg-card-bg">
-          <h2 className="border-b border-white/10 px-4 py-3 text-sm font-medium text-white">History</h2>
+        <section className="rounded-xl border border-border bg-card shadow-surface">
+          <h2 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">
+            History
+          </h2>
           {history.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-white/40">Nothing recorded.</p>
+            <p className="px-4 py-6 text-sm text-muted-foreground">Nothing recorded.</p>
           ) : (
             <HistoryList rows={history} />
           )}
@@ -192,12 +217,22 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
       </div>
 
       {canEdit && <EntryFormDialog mode={form} settings={settings} onClose={() => setForm(null)} />}
-      {canEdit && <DeleteDialog open={isDeleting} entry={entry} onClose={() => setIsDeleting(false)} />}
+      {canEdit && (
+        <DeleteDialog open={isDeleting} entry={entry} onClose={() => setIsDeleting(false)} />
+      )}
     </div>
   );
 }
 
-function DeleteDialog({ open, entry, onClose }: { open: boolean; entry: FinanceEntry; onClose: () => void }) {
+function DeleteDialog({
+  open,
+  entry,
+  onClose,
+}: {
+  open: boolean;
+  entry: FinanceEntry;
+  onClose: () => void;
+}) {
   const fetcher = useFetcher<typeof action>();
   const isSaving = fetcher.state !== "idle";
   useEffect(() => {
@@ -232,7 +267,7 @@ function DeleteDialog({ open, entry, onClose }: { open: boolean; entry: FinanceE
             />
           </div>
           {fetcher.data && !fetcher.data.ok && (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="text-sm text-danger-ink">
               {fetcher.data.error}
             </p>
           )}

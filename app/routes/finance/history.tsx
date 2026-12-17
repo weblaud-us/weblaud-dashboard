@@ -41,7 +41,7 @@ export default function FinanceHistory({ loaderData }: Route.ComponentProps) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-white/55 max-w-2xl">
+        <p className="text-sm text-muted-foreground max-w-2xl">
           Every change ever made in Finance, with who made it. Nobody can edit or remove this list.
         </p>
         <Select
@@ -64,7 +64,7 @@ export default function FinanceHistory({ loaderData }: Route.ComponentProps) {
         </Select>
       </div>
 
-      <div className="rounded-xl border border-white/10 bg-card-bg">
+      <div className="rounded-xl border border-border bg-card shadow-surface">
         {history.items.length === 0 ? (
           <EmptyState icon={History} title="Nothing recorded yet" description="Changes show here as they are made." />
         ) : (

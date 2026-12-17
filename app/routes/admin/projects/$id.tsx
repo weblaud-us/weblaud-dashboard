@@ -38,12 +38,12 @@ export default function AdminProjectDetail({ loaderData }: Route.ComponentProps)
         description={`/projects/${project.slug}`}
         backTo="/cpadmin/projects"
         actions={
-          <Link to={`/cpadmin/projects/${project._id}/edit`}>
-            <Button variant="outline" size="sm">
+          <Button asChild variant="outline" size="sm">
+            <Link to={`/cpadmin/projects/${project._id}/edit`}>
               <Pencil className="size-3.5" />
               Edit
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -55,25 +55,25 @@ export default function AdminProjectDetail({ loaderData }: Route.ComponentProps)
               <CardDescription>Case study copy shown on the site.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
-              <p className="text-white/70 whitespace-pre-wrap">
+              <p className="text-ink-secondary whitespace-pre-wrap">
                 {project.description || "No description provided."}
               </p>
-              <div className="pt-3 border-t border-white/10">
-                <p className="text-white/50 mb-1">Problem</p>
-                <p className="text-white/70 whitespace-pre-wrap">
+              <div className="pt-3 border-t border-border">
+                <p className="text-muted-foreground mb-1">Problem</p>
+                <p className="text-ink-secondary whitespace-pre-wrap">
                   {project.problem || "—"}
                 </p>
               </div>
-              <div className="pt-3 border-t border-white/10">
-                <p className="text-white/50 mb-1">Solution</p>
-                <p className="text-white/70 whitespace-pre-wrap">
+              <div className="pt-3 border-t border-border">
+                <p className="text-muted-foreground mb-1">Solution</p>
+                <p className="text-ink-secondary whitespace-pre-wrap">
                   {project.solution || "—"}
                 </p>
               </div>
               {project.businessImpact && (
-                <div className="pt-3 border-t border-white/10">
-                  <p className="text-white/50 mb-1">Business impact</p>
-                  <p className="text-white/70 whitespace-pre-wrap">
+                <div className="pt-3 border-t border-border">
+                  <p className="text-muted-foreground mb-1">Business impact</p>
+                  <p className="text-ink-secondary whitespace-pre-wrap">
                     {project.businessImpact}
                   </p>
                 </div>
@@ -87,12 +87,12 @@ export default function AdminProjectDetail({ loaderData }: Route.ComponentProps)
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
               {project.techStack.length === 0 && (
-                <p className="text-sm text-white/40">No technologies listed.</p>
+                <p className="text-sm text-muted-foreground">No technologies listed.</p>
               )}
               {project.techStack.map((tech) => (
                 <span
                   key={tech}
-                  className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/80"
+                  className="rounded-md border border-border bg-muted px-2.5 py-1 text-xs text-ink-secondary"
                 >
                   {tech}
                 </span>
@@ -106,12 +106,12 @@ export default function AdminProjectDetail({ loaderData }: Route.ComponentProps)
             </CardHeader>
             <CardContent>
               {project.featureList.length === 0 ? (
-                <p className="text-sm text-white/40">No features listed.</p>
+                <p className="text-sm text-muted-foreground">No features listed.</p>
               ) : (
                 <ul className="space-y-2 text-sm">
                   {project.featureList.map((feature) => (
-                    <li key={feature} className="flex gap-2 text-white/70">
-                      <span className="text-white/30">•</span>
+                    <li key={feature} className="flex gap-2 text-ink-secondary">
+                      <span className="text-muted-foreground">•</span>
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -131,7 +131,7 @@ export default function AdminProjectDetail({ loaderData }: Route.ComponentProps)
                     key={src}
                     src={src}
                     alt={project.coverImageAlt || project.name}
-                    className="rounded-lg border border-white/10 object-cover"
+                    className="rounded-lg border border-border object-cover"
                   />
                 ))}
               </CardContent>
@@ -147,21 +147,21 @@ export default function AdminProjectDetail({ loaderData }: Route.ComponentProps)
             <CardContent>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-4">
-                  <dt className="text-white/50">Slug</dt>
-                  <dd className="text-white/90">{project.slug}</dd>
+                  <dt className="text-muted-foreground">Slug</dt>
+                  <dd className="text-foreground">{project.slug}</dd>
                 </div>
                 {project.createdAt && (
                   <div className="flex justify-between">
-                    <dt className="text-white/50">Created</dt>
-                    <dd className="text-white/90">
+                    <dt className="text-muted-foreground">Created</dt>
+                    <dd className="text-foreground">
                       <LocalTime value={project.createdAt} />
                     </dd>
                   </div>
                 )}
                 {project.updatedAt && (
                   <div className="flex justify-between">
-                    <dt className="text-white/50">Updated</dt>
-                    <dd className="text-white/90">
+                    <dt className="text-muted-foreground">Updated</dt>
+                    <dd className="text-foreground">
                       <LocalTime value={project.updatedAt} />
                     </dd>
                   </div>
@@ -175,7 +175,7 @@ export default function AdminProjectDetail({ loaderData }: Route.ComponentProps)
       <p className="mt-6">
         <Link
           to="/cpadmin/projects"
-          className="text-xs text-white/40 hover:text-white/70 transition-colors"
+          className="text-xs text-muted-foreground hover:text-ink-secondary transition-colors"
         >
           ← Back to projects
         </Link>

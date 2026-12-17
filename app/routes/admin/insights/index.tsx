@@ -80,12 +80,12 @@ export default function AdminInsightsIndex({
         title="Insights"
         description="Blog articles shown on /insights."
         actions={
-          <Link to="/cpadmin/insights/new">
-            <Button>
+          <Button asChild>
+            <Link to="/cpadmin/insights/new">
               <Plus className="size-4" />
               New Insight
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -98,75 +98,75 @@ export default function AdminInsightsIndex({
         />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {result.items.length === 0 ? (
           <EmptyState
             icon={Newspaper}
             title="No insights yet"
             description="Publish your first article to show it on the site."
             action={
-              <Link to="/cpadmin/insights/new">
-                <Button size="sm">
+              <Button asChild size="sm">
+                <Link to="/cpadmin/insights/new">
                   <Plus className="size-4" />
                   New Insight
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : (
         <Table>
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="text-white/60">Title</TableHead>
-              <TableHead className="text-white/60">Category</TableHead>
-              <TableHead className="text-white/60">Published</TableHead>
-              <TableHead className="text-white/60">Status</TableHead>
-              <TableHead className="text-white/60 text-right">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-ink-secondary">Title</TableHead>
+              <TableHead className="text-ink-secondary">Category</TableHead>
+              <TableHead className="text-ink-secondary">Published</TableHead>
+              <TableHead className="text-ink-secondary">Status</TableHead>
+              <TableHead className="text-ink-secondary text-right">
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
-              <TableRow className="border-white/10">
-                <TableCell colSpan={5} className="text-white/40 py-8 text-center">
+              <TableRow className="border-border">
+                <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
                   No insights match "{query}".
                 </TableCell>
               </TableRow>
             )}
             {filtered.map((insight) => (
-              <TableRow key={insight._id} className="border-white/10">
-                <TableCell>
+              <TableRow key={insight._id} className="border-border">
+                <TableCell mobileLabel="Title">
                   <Link
                     to={`/cpadmin/insights/${insight._id}`}
-                    className="text-white font-medium hover:text-primary-bright transition-colors"
+                    className="text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {insight.title}
                   </Link>
                 </TableCell>
-                <TableCell className="text-white/50">
+                <TableCell mobileLabel="Category" detail className="text-muted-foreground">
                   {insight.category}
                 </TableCell>
-                <TableCell className="text-white/50">
+                <TableCell mobileLabel="Published" detail className="text-muted-foreground">
                   {formatDate(insight.publishedAt)}
                 </TableCell>
-                <TableCell>
+                <TableCell mobileLabel="Status">
                   <Badge variant={insight.isActive ? "default" : "secondary"}>
                     {insight.isActive ? "Active" : "Hidden"}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Link to={`/cpadmin/insights/${insight._id}`}>
-                    <Button variant="ghost" size="sm">
+                <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to={`/cpadmin/insights/${insight._id}`}>
                       <Eye className="size-3.5" />
                       View
-                    </Button>
-                  </Link>
-                  <Link to={`/cpadmin/insights/${insight._id}/edit`}>
-                    <Button variant="outline" size="sm">
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to={`/cpadmin/insights/${insight._id}/edit`}>
                       Edit
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button

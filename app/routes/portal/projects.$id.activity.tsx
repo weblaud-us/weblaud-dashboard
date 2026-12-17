@@ -53,22 +53,22 @@ const ACTIVITY_CONFIG: Record<
 > = {
   update_published: {
     icon: Megaphone,
-    color: "text-blue-400",
+    color: "text-primary",
     label: "Update published",
   },
   file_shared: {
     icon: FolderOpen,
-    color: "text-emerald-400",
+    color: "text-success-ink",
     label: "File shared",
   },
   approval_decided: {
     icon: ClipboardCheck,
-    color: "text-violet-400",
+    color: "text-violet-700 dark:text-violet-300",
     label: "Approval decided",
   },
   invoice_paid: {
     icon: ReceiptText,
-    color: "text-amber-400",
+    color: "text-warning-ink",
     label: "Invoice paid",
   },
   comment_posted: {
@@ -78,12 +78,12 @@ const ACTIVITY_CONFIG: Record<
   },
   contract_signed: {
     icon: FileText,
-    color: "text-pink-400",
+    color: "text-pink-700 dark:text-pink-300",
     label: "Contract signed",
   },
   change_request_approved: {
     icon: Scale,
-    color: "text-orange-400",
+    color: "text-warning-ink",
     label: "Change approved",
   },
 };
@@ -92,7 +92,7 @@ function getActivityConfig(type: string) {
   return (
     ACTIVITY_CONFIG[type as keyof typeof ACTIVITY_CONFIG] ?? {
       icon: History,
-      color: "text-white/40",
+      color: "text-muted-foreground",
       label: "Activity",
     }
   );
@@ -140,21 +140,21 @@ export default function PortalProjectActivity({
   return (
     <div className="max-w-3xl">
       <div className="mb-6">
-        <h2 className="text-lg font-semibold text-white tracking-tight">
+        <h2 className="text-lg font-semibold text-foreground tracking-tight">
           Activity Timeline
         </h2>
-        <p className="text-sm text-white/40 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Everything that has happened on{" "}
-          <span className="text-white/60">{project.name}</span>, in
+          <span className="text-ink-secondary">{project.name}</span>, in
           chronological order.
         </p>
       </div>
 
       {activity.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 bg-white/[0.01] py-16 text-center">
-          <History className="size-10 mx-auto text-white/10 mb-3" />
-          <p className="text-sm text-white/40 font-medium">No activity yet</p>
-          <p className="text-xs text-white/25 mt-1">
+        <div className="rounded-xl border border-dashed border-border bg-card shadow-surface py-16 text-center">
+          <History className="size-10 mx-auto text-muted-foreground mb-3" />
+          <p className="text-sm text-muted-foreground font-medium">No activity yet</p>
+          <p className="text-xs text-muted-foreground mt-1">
             Updates, files, approvals, and discussions will appear here as they
             happen.
           </p>
@@ -162,7 +162,7 @@ export default function PortalProjectActivity({
       ) : (
         <div className="relative">
           <div
-            className="absolute left-[15px] top-2 bottom-2 w-px bg-white/10"
+            className="absolute left-[15px] top-2 bottom-2 w-px bg-muted"
             aria-hidden="true"
           />
 
@@ -172,17 +172,17 @@ export default function PortalProjectActivity({
             return (
               <div key={dateKey} className={groupIndex > 0 ? "mt-8" : ""}>
                 <div className="relative flex items-center gap-3 mb-4 z-10">
-                  <div className="flex items-center justify-center size-[31px] rounded-full bg-[#0a0a0b] border border-white/10 shrink-0">
-                    <span className="text-[10px] font-bold text-white/40">
+                  <div className="flex items-center justify-center size-[31px] rounded-full bg-card border border-border shrink-0">
+                    <span className="text-xs font-bold text-muted-foreground">
                       {new Date(items[0].at).getDate()}
                     </span>
                   </div>
                   <div className="flex items-baseline gap-2">
-                    <h3 className="text-sm font-medium text-white/70">
+                    <h3 className="text-sm font-medium text-ink-secondary">
                       {dateKey}
                     </h3>
                     {relative && (
-                      <span className="text-[11px] text-white/30">
+                      <span className="text-xs text-muted-foreground">
                         {relative}
                       </span>
                     )}
@@ -202,28 +202,28 @@ export default function PortalProjectActivity({
                       <a
                         key={item._id}
                         href={item.link}
-                        className="group flex items-start gap-3 rounded-lg px-3 py-2.5 -mx-3 hover:bg-white/[0.03] transition-colors"
+                        className="group flex items-start gap-3 rounded-lg px-3 py-2.5 -mx-3 hover:bg-muted transition-colors"
                       >
                         <div
-                          className={`flex items-center justify-center size-[31px] rounded-full bg-[#0a0a0b] border border-white/10 shrink-0 -ml-5 ${config.color}`}
+                          className={`flex items-center justify-center size-[31px] rounded-full bg-card border border-border shrink-0 -ml-5 ${config.color}`}
                         >
                           <Icon className="size-3.5" aria-hidden="true" />
                         </div>
 
                         <div className="min-w-0 flex-1 pt-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[11px] font-medium uppercase tracking-wide text-white/30">
+                            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                               {config.label}
                             </span>
-                            <span className="text-[11px] text-white/20">
+                            <span className="text-xs text-muted-foreground">
                               <LocalTime value={item.at} withTime />
                             </span>
                           </div>
-                          <p className="text-sm text-white/80 mt-0.5 group-hover:text-white transition-colors truncate">
+                          <p className="text-sm text-ink-secondary mt-0.5 group-hover:text-foreground transition-colors truncate">
                             {item.title}
                           </p>
                           {item.excerpt && (
-                            <p className="text-xs text-white/40 mt-1 line-clamp-2">
+                            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
                               {item.excerpt}
                             </p>
                           )}

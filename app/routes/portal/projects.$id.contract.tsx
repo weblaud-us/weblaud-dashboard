@@ -68,7 +68,7 @@ export default function PortalProjectContract({ loaderData }: Route.ComponentPro
 
   if (documents.length === 0) {
     return (
-      <div className="rounded-lg border border-white/10 bg-white/[0.02]">
+      <div className="rounded-xl border border-border bg-card shadow-surface">
         <EmptyState
           icon={FileSignature}
           title="No documents on this project yet"
@@ -90,7 +90,7 @@ export default function PortalProjectContract({ loaderData }: Route.ComponentPro
                 idPrefix={doc._id}
               />
             ) : (
-              <p className="text-xs text-white/40 mt-3">
+              <p className="text-xs text-muted-foreground mt-3">
                 Waiting on your organization&apos;s admin to sign this.
               </p>
             ))}

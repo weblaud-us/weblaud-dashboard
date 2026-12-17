@@ -92,7 +92,7 @@ export default function EditService({ loaderData }: Route.ComponentProps) {
               />
             </div>
 
-            <div className="space-y-3 rounded-lg border border-white/10 p-4">
+            <div className="space-y-3 rounded-lg border border-border p-4">
               <Label>Image</Label>
               {service.image && (
                 <img
@@ -101,7 +101,7 @@ export default function EditService({ loaderData }: Route.ComponentProps) {
                   className="h-24 w-24 rounded-md object-cover"
                 />
               )}
-              <label className="flex items-center gap-2 text-sm text-white/70">
+              <label className="flex items-center gap-2 text-sm text-ink-secondary">
                 <Checkbox
                   checked={replaceImage}
                   onCheckedChange={(v) => setReplaceImage(v === true)}
@@ -125,12 +125,14 @@ export default function EditService({ loaderData }: Route.ComponentProps) {
         </Card>
 
         {actionData?.error && (
-          <p className="text-red-400 text-sm">{actionData.error}</p>
+          <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>
         )}
 
-        <Button type="submit" disabled={isSubmitting}>
+        <div className="form-actions">
+          <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Saving..." : "Save Changes"}
         </Button>
+        </div>
       </Form>
     </div>
   );

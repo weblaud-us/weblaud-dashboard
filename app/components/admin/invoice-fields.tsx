@@ -26,6 +26,7 @@ type LineItemRow = Partial<InvoiceLineItem> & { key: number };
  */
 export function InvoiceFields({
   invoice,
+  initialType,
   defaults,
   paymentSetup,
   detailsLead,
@@ -33,6 +34,7 @@ export function InvoiceFields({
 }: {
   /** The draft being edited; leave out for a new invoice. */
   invoice?: Invoice;
+  initialType?:InvoiceType;
   defaults: { issueDate: string; dueDate: string; terms: string[] };
   paymentSetup: PaymentSetup;
   /** Extra fields at the top of the Details card. */
@@ -70,7 +72,7 @@ export function InvoiceFields({
               placeholder="Phase 1 Acceptance & Phase 2 Start (50%)"
               defaultValue={invoice?.subject}
             />
-            <p className="text-xs text-white/40">Printed under the invoice number. Empty uses the project name.</p>
+            <p className="text-xs text-muted-foreground">Printed under the invoice number. Empty uses the project name.</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
@@ -90,7 +92,7 @@ export function InvoiceFields({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label htmlFor="type">Type</Label>
-              <Select id="type" name="type" defaultValue={invoice?.type ?? "one_off"}>
+              <Select id="type" name="type" defaultValue={invoice?.type ?? initialType ?? "one_off"}>
                 {TYPE_OPTIONS.map((t) => (
                   <option key={t.value} value={t.value}>
                     {t.label}
@@ -120,8 +122,8 @@ export function InvoiceFields({
           </div>
 
           {rows.map((row, i) => (
-            <fieldset key={row.key} className="space-y-3 rounded-lg border border-white/10 p-3">
-              <legend className="px-1 text-xs text-white/50">Item {i + 1}</legend>
+            <fieldset key={row.key} className="space-y-3 rounded-lg border border-border p-3">
+              <legend className="px-1 text-xs text-muted-foreground">Item {i + 1}</legend>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="flex-1 space-y-1.5">
                   <Label htmlFor={`item-${row.key}-description`} className="text-xs">
@@ -251,7 +253,7 @@ export function InvoiceFields({
             </div>
           </div>
           <div className="space-y-1">
-            <label className="flex items-center gap-2 text-sm text-white/70">
+            <label className="flex items-center gap-2 text-sm text-ink-secondary">
               <Checkbox
                 name="dueOnReceipt"
                 checked={dueOnReceipt}
@@ -260,7 +262,7 @@ export function InvoiceFields({
               Due upon receipt
             </label>
             {dueOnReceipt && (
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-muted-foreground">
                 The client sees "Due upon receipt". The date above only decides when the invoice counts as overdue.
               </p>
             )}
@@ -268,7 +270,7 @@ export function InvoiceFields({
           <div className="space-y-2">
             <Label htmlFor="terms">Terms (one per line)</Label>
             <Textarea id="terms" name="terms" className="h-32" defaultValue={defaults.terms.join("\n")} />
-            <p className="text-xs text-white/40">
+            <p className="text-xs text-muted-foreground">
               {"{client}"} becomes the client's name and {"{due}"} becomes "upon receipt" or "by" the due date.
             </p>
           </div>

@@ -106,7 +106,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-white">Story & Mission</CardTitle>
+          <CardTitle className="text-foreground">Story & Mission</CardTitle>
         </CardHeader>
         <CardContent>
           <storyFetcher.Form method="post" className="space-y-4">
@@ -131,7 +131,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
             </div>
             {storyFetcher.data?.intent === "story" &&
               storyFetcher.data.error && (
-                <p className="text-red-400 text-sm">
+                <p className="text-danger-ink text-sm">
                   {storyFetcher.data.error}
                 </p>
               )}
@@ -144,7 +144,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-white">Stats</CardTitle>
+          <CardTitle className="text-foreground">Stats</CardTitle>
         </CardHeader>
         <CardContent>
           <statsFetcher.Form method="post" className="space-y-4">
@@ -198,7 +198,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
             </div>
             {statsFetcher.data?.intent === "stats" &&
               statsFetcher.data.error && (
-                <p className="text-red-400 text-sm">
+                <p className="text-danger-ink text-sm">
                   {statsFetcher.data.error}
                 </p>
               )}
@@ -211,7 +211,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-white">Track Record</CardTitle>
+          <CardTitle className="text-foreground">Track Record</CardTitle>
         </CardHeader>
         <CardContent>
           <trackFetcher.Form method="post" className="space-y-4">
@@ -219,7 +219,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
             {rows.map((key, i) => (
               <div
                 key={key}
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-white/10 pt-3 first:border-0 first:pt-0"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-border pt-3 first:border-0 first:pt-0"
               >
                 <Input
                   name="trackRecord.title"
@@ -257,7 +257,7 @@ export default function AdminAbout({ loaderData }: Route.ComponentProps) {
             </Button>
             {trackFetcher.data?.intent === "trackRecord" &&
               trackFetcher.data.error && (
-                <p className="text-red-400 text-sm">
+                <p className="text-danger-ink text-sm">
                   {trackFetcher.data.error}
                 </p>
               )}

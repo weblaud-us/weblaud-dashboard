@@ -133,7 +133,7 @@ function EntryForm({
             </option>
           ))}
         </Select>
-        <p className="text-xs text-white/45">{TYPE_HINT[type]}</p>
+        <p className="text-xs text-muted-foreground">{TYPE_HINT[type]}</p>
       </div>
 
       <div className="space-y-2">
@@ -186,7 +186,7 @@ function EntryForm({
           />
         </div>
       </div>
-      <p className="-mt-2 text-xs text-white/45 tabular-nums" aria-live="polite">
+      <p className="-mt-2 text-xs text-muted-foreground tabular-nums" aria-live="polite">
         {preview
           ? currency === "USD"
             ? `Comes to ${formatBdt(preview.bdt, { exact: true })}.`
@@ -215,7 +215,7 @@ function EntryForm({
             onChange={(e) => setDate(e.target.value)}
           />
         )}
-        <label className="flex items-center gap-2 text-sm text-white/70">
+        <label className="flex items-center gap-2 text-sm text-ink-secondary">
           <input
             type="checkbox"
             name="monthOnly"
@@ -226,7 +226,7 @@ function EntryForm({
           Only the month is known
         </label>
         {wasUndated && (
-          <p className="text-xs text-amber-200/80">
+          <p className="text-xs text-warning-ink">
             This entry came from the spreadsheet without a date. Add one when you know it.
           </p>
         )}
@@ -271,7 +271,7 @@ function EntryForm({
             ))}
           </Select>
           {type === "expense" && (
-            <p className="text-xs text-white/45">
+            <p className="text-xs text-muted-foreground">
               Choose the person if they paid from their own pocket: the company then owes it back.
             </p>
           )}
@@ -284,7 +284,7 @@ function EntryForm({
       </div>
 
       {result && !result.ok && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger-ink">
           {result.error}
         </p>
       )}

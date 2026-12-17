@@ -141,7 +141,7 @@ export default function PortalProjectManage({ loaderData }: Route.ComponentProps
               <div className="space-y-2">
                 <Label htmlFor="status">Status</Label>
                 <Select id="status" name="status" defaultValue={project.status}>
-                  {STATUS_OPTIONS.map((opt) => (
+                  {STATUS_OPTIONS.filter(opt=>project.onboarding!=="pending"||!["active","completed"].includes(opt.value)).map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
                     </option>
@@ -150,7 +150,7 @@ export default function PortalProjectManage({ loaderData }: Route.ComponentProps
               </div>
               <div className="space-y-2">
                 <Label>Progress</Label>
-                <p className="text-sm text-white/70 h-10 flex items-center px-3 rounded-lg border border-white/10 bg-black/20">
+                <p className="text-sm text-ink-secondary h-10 flex items-center px-3 rounded-lg border border-border bg-muted">
                   {project.progress}% — from the task board
                 </p>
               </div>
@@ -163,17 +163,17 @@ export default function PortalProjectManage({ loaderData }: Route.ComponentProps
             <CardTitle className="text-base">Team</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-lg border border-white/10 p-3 space-y-1.5 max-h-56 overflow-y-auto">
+            <div className="rounded-lg border border-border p-3 space-y-1.5 max-h-56 overflow-y-auto">
               {assignableStaff.length === 0 && (
-                <p className="text-xs text-white/40">No other staff to assign yet.</p>
+                <p className="text-xs text-muted-foreground">No other staff to assign yet.</p>
               )}
               {assignableStaff.map((member) => (
-                <label key={member._id} className="flex items-center gap-2 text-sm text-white/70 min-w-0">
+                <label key={member._id} className="flex items-center gap-2 text-sm text-ink-secondary min-w-0">
                   <Checkbox name="team" value={member._id} defaultChecked={teamIds.includes(member._id)} />
                   <span className="truncate whitespace-nowrap">
                     {member.firstName} {member.lastName}
                   </span>
-                  <span className="text-white/30 text-xs ml-auto truncate">{member.email}</span>
+                  <span className="text-muted-foreground text-xs ml-auto truncate">{member.email}</span>
                 </label>
               ))}
             </div>

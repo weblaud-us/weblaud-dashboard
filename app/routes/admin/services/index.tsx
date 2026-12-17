@@ -74,12 +74,12 @@ export default function AdminServicesIndex({
         title="Services"
         description="Service cards shown on /services."
         actions={
-          <Link to="/cpadmin/services/new">
-            <Button>
+          <Button asChild>
+            <Link to="/cpadmin/services/new">
               <Plus className="size-4" />
               New Service
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         }
       />
 
@@ -87,44 +87,44 @@ export default function AdminServicesIndex({
         <ListSearch value={query} onChange={setQuery} placeholder="Search services..." className="mb-4" />
       )}
 
-      <div className="rounded-lg border border-white/10 bg-white/[0.02] overflow-hidden">
+      <div className="rounded-xl border border-border bg-card shadow-surface overflow-hidden">
         {services.length === 0 ? (
           <EmptyState
             icon={Wrench}
             title="No services yet"
             description="Add your first service to show it on the site."
             action={
-              <Link to="/cpadmin/services/new">
-                <Button size="sm">
+              <Button asChild size="sm">
+                <Link to="/cpadmin/services/new">
                   <Plus className="size-4" />
                   New Service
-                </Button>
-              </Link>
+                </Link>
+              </Button>
             }
           />
         ) : (
         <Table>
           <TableHeader>
-            <TableRow className="border-white/10 hover:bg-transparent">
-              <TableHead className="text-white/60">Image</TableHead>
-              <TableHead className="text-white/60">Title</TableHead>
-              <TableHead className="text-white/60">Features</TableHead>
-              <TableHead className="text-white/60 text-right">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-ink-secondary">Image</TableHead>
+              <TableHead className="text-ink-secondary">Title</TableHead>
+              <TableHead className="text-ink-secondary">Features</TableHead>
+              <TableHead className="text-ink-secondary text-right">
                 Actions
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 && (
-              <TableRow className="border-white/10">
-                <TableCell colSpan={4} className="text-white/40 py-8 text-center">
+              <TableRow className="border-border">
+                <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
                   No services match "{query}".
                 </TableCell>
               </TableRow>
             )}
             {filtered.map((service) => (
-              <TableRow key={service._id} className="border-white/10">
-                <TableCell>
+              <TableRow key={service._id} className="border-border">
+                <TableCell mobileLabel="Image">
                   {service.image ? (
                     <img
                       src={service.image}
@@ -132,32 +132,32 @@ export default function AdminServicesIndex({
                       className="size-12 rounded-md object-cover"
                     />
                   ) : (
-                    <div className="size-12 rounded-md bg-white/5" />
+                    <div className="size-12 rounded-md bg-muted" />
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell mobileLabel="Title">
                   <Link
                     to={`/cpadmin/services/${service._id}`}
-                    className="text-white font-medium hover:text-primary-bright transition-colors"
+                    className="text-foreground font-medium hover:text-primary-bright transition-colors"
                   >
                     {service.title}
                   </Link>
                 </TableCell>
-                <TableCell className="text-white/50">
+                <TableCell mobileLabel="Features" detail className="text-muted-foreground">
                   {service.features.length}
                 </TableCell>
-                <TableCell className="text-right space-x-2">
-                  <Link to={`/cpadmin/services/${service._id}`}>
-                    <Button variant="ghost" size="sm">
+                <TableCell mobileLabel="Actions" className="text-right space-x-2">
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to={`/cpadmin/services/${service._id}`}>
                       <Eye className="size-3.5" />
                       View
-                    </Button>
-                  </Link>
-                  <Link to={`/cpadmin/services/${service._id}/edit`}>
-                    <Button variant="outline" size="sm">
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm">
+                    <Link to={`/cpadmin/services/${service._id}/edit`}>
                       Edit
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button

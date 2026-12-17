@@ -62,8 +62,8 @@ export function EmailPreferencesForm({ preferences }: { preferences?: EmailPrefe
               <label key={cat.key} className="flex items-start gap-2.5">
                 <Checkbox name={cat.key} defaultChecked={current[cat.key] !== false} className="mt-0.5" />
                 <span>
-                  <span className="block text-sm text-white/80">{cat.label}</span>
-                  <span className="block text-xs text-white/40">{cat.description}</span>
+                  <span className="block text-sm text-ink-secondary">{cat.label}</span>
+                  <span className="block text-xs text-muted-foreground">{cat.description}</span>
                 </span>
               </label>
             ))}

@@ -1,6 +1,8 @@
 import { createCookieSessionStorage, redirect } from "react-router";
 import { apiFetch, ApiError, withClientContext } from "./api.server";
 import type { PortalUser } from "./types";
+import { employeePath, mayUseCompany, type WorkContext } from "./work";
+import { homeEnabled } from "./portal-home";
 import { requestPageUrl } from "./request-url";
 
 /**
@@ -15,8 +17,9 @@ import { requestPageUrl } from "./request-url";
  * cookie — a leaked signing key then only forges a session on the surface
  * it belongs to, not both.
  */
-const sessionSecret = process.env.PORTAL_SESSION_SECRET ?? process.env.SESSION_SECRET;
-if (!sessionSecret) {
+const configuredSecret = process.env.PORTAL_SESSION_SECRET;
+const sessionSecret = configuredSecret?.trim() ? configuredSecret : process.env.SESSION_SECRET;
+if (!sessionSecret?.trim()) {
   throw new Error("PORTAL_SESSION_SECRET (or SESSION_SECRET) environment variable must be set");
 }
 
@@ -139,6 +142,17 @@ export function requirePortalUser(request: Request): Promise<PortalUser> {
 
 const portalUserByRequest = new WeakMap<Request, Promise<PortalUser>>();
 
+export function portalHomeEnabled(user: PortalUser) {
+  return homeEnabled(
+    user,
+    {
+      client: process.env.PORTAL_CLIENT_HOME,
+      employee: process.env.PORTAL_EMPLOYEE_HOME,
+    },
+    process.env.NODE_ENV === "production",
+  );
+}
+
 async function loadPortalUser(request: Request): Promise<PortalUser> {
   const session = await getPortalSession(request);
   if (!session.get("accessToken")) {
@@ -153,5 +167,17 @@ async function loadPortalUser(request: Request): Promise<PortalUser> {
     throw redirect("/portal/login");
   }
 
+  if (
+    user.role === "employee" &&
+    (!employeePath(requestPageUrl(request).pathname, mayUseCompany(user)) ||
+      (requestPageUrl(request).pathname.replace(/\/$/, "") === "/portal/home" &&
+        !portalHomeEnabled(user)))
+  ) {
+    if (portalHomeEnabled(user)) throw redirect("/portal/home");
+    const ctx = await callPortalApi(request, (accessToken) =>
+      apiFetch<WorkContext>("/work/me", { accessToken }),
+    );
+    throw redirect(ctx.employmentType === "remote" ? "/portal/timesheet" : "/portal/payslips");
+  }
   return user;
 }

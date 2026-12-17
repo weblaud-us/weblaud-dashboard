@@ -167,7 +167,7 @@ export default function NewInsight() {
               {sections.map((key, i) => (
                 <div
                   key={key}
-                  className="space-y-2 border-t border-white/10 pt-3 first:border-0 first:pt-0"
+                  className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0"
                 >
                   <Input name="content.heading" placeholder="Heading" defaultValue="" />
                   <Textarea name="content.text" placeholder="Text" className="h-20" />
@@ -189,18 +189,20 @@ export default function NewInsight() {
           </Card>
         </div>
 
-        <label className="flex items-center gap-2 text-sm text-white/70">
+        <label className="flex items-center gap-2 text-sm text-ink-secondary">
           <Checkbox name="isActive" defaultChecked />
           Published (visible on the site)
         </label>
 
         {actionData?.error && (
-          <p className="text-red-400 text-sm">{actionData.error}</p>
+          <p role="alert" className="text-danger-ink text-sm">{actionData.error}</p>
         )}
 
-        <Button type="submit" disabled={isSubmitting}>
+        <div className="form-actions">
+          <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Creating..." : "Create Insight"}
         </Button>
+        </div>
       </Form>
     </div>
   );
