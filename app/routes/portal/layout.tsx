@@ -37,20 +37,20 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export async function loader({ request }: Route.LoaderArgs) {
-  // In parallel: the user lookup used to finish before the bell and badge
-  // calls even started.
-  const [user, chrome] = await Promise.all([requirePortalUser(request), loadPortalChrome(request)]);
+  const user = await requirePortalUser(request);
   const newHome = portalHomeEnabled(user);
-  const work =
+  const [chrome, work, pending] = await Promise.all([
+    loadPortalChrome(request),
     user.role === "user"
       ? null
-      : await context(request).catch((error) => {
+      : context(request).catch((error) => {
           if (error instanceof Response || !newHome) throw error;
           return null;
-        });
-  const pending = mayUseCompany(user)
-    ? await read<{ count: number }>(request, "/timesheets/team/pending").catch(() => null)
-    : null;
+        }),
+    mayUseCompany(user)
+      ? read<{ count: number }>(request, "/timesheets/team/pending").catch(() => null)
+      : null,
+  ]);
   return { user, ...chrome, work, pending, newHome };
 }
 

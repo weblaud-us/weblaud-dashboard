@@ -5,17 +5,15 @@ import type { Route } from "./+types/dashboard";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
 import type {
-  AdminService,
   AgingBucket,
   AgingBucketLabel,
   AnalyticsOverview,
   ClientProjectStatus,
   HeardAbout,
   LeadsSummary,
-  Paginated,
 } from "~/lib/types";
 import { HEARD_ABOUT_LABEL, LEAD_STAGES } from "~/lib/leads";
-import type { BackendProject } from "~/lib/adapters/project.server";
+import { contentCounts, unreadCounts } from "~/lib/admin-counts.server";
 import { Button } from "~/components/ui/button";
 import { AdminPageHeader } from "~/components/admin/page-header";
 import { StatCard } from "~/components/admin/stat-card";
@@ -46,40 +44,6 @@ import {
   Tag,
 } from "lucide-react";
 
-async function safeCount(fn: () => Promise<number>) {
-  try {
-    return await fn();
-  } catch (err) {
-    if (err instanceof ApiError) return "—";
-    throw err;
-  }
-}
-
-/**
- * Total + "new" counts for a paginated admin list, via the backend's
- * ?status= filter — two cheap limit=1 requests read off meta.total.
- * Previously pulled up to 200 rows and counted `status === "new"`
- * client-side, because the endpoints had no status filter; past 200 rows
- * that undercounted, and it undercounted in the direction that hides
- * exactly the leads you'd want to see (the newest, unread ones).
- */
-async function safeStatusCounts(request: Request, path: string) {
-  try {
-    const [all, unread] = await Promise.all([
-      callAdminApi(request, (accessToken) =>
-        apiFetch<Paginated<unknown>>(`${path}?page=1&limit=1`, { accessToken }),
-      ),
-      callAdminApi(request, (accessToken) =>
-        apiFetch<Paginated<unknown>>(`${path}?page=1&limit=1&status=new`, { accessToken }),
-      ),
-    ]);
-    return { total: all.meta.total, unread: unread.meta.total };
-  } catch (err) {
-    if (err instanceof ApiError) return { total: null, unread: null };
-    throw err;
-  }
-}
-
 /** The owner dashboard must render even if analytics is down — a broken aggregation shouldn't take the whole panel with it. */
 async function safeAnalytics(request: Request): Promise<AnalyticsOverview | null> {
   try {
@@ -105,78 +69,27 @@ async function safeLeadsSummary(request: Request): Promise<LeadsSummary | null> 
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const [
-    leads,
-    analytics,
-    projects,
-    insightsTotal,
-    services,
-    team,
-    testimonialsTotal,
-    submissions,
-    estimates,
-    audits,
-    careers,
-    applicants,
-  ] = await Promise.all([
+  const [leads, analytics, content, unread] = await Promise.all([
     safeLeadsSummary(request),
     safeAnalytics(request),
-    safeCount(async () => (await apiFetch<BackendProject[]>("/projects")).length),
-    safeCount(
-      async () =>
-        (
-          await callAdminApi(request, (accessToken) =>
-            apiFetch<Paginated<unknown>>("/insights/admin?page=1&limit=1", { accessToken }),
-          )
-        ).meta.total,
-    ),
-    safeCount(async () => (await apiFetch<AdminService[]>("/services")).length),
-    safeCount(
-      async () =>
-        (
-          await callAdminApi(request, (accessToken) =>
-            apiFetch<unknown[]>("/team/admin", { accessToken }),
-          )
-        ).length,
-    ),
-    safeCount(
-      async () =>
-        (
-          await callAdminApi(request, (accessToken) =>
-            apiFetch<Paginated<unknown>>("/testimonials/admin?page=1&limit=1", { accessToken }),
-          )
-        ).meta.total,
-    ),
-    safeStatusCounts(request, "/contact/admin"),
-    safeStatusCounts(request, "/estimates/admin"),
-    safeStatusCounts(request, "/audits/admin"),
-    safeCount(
-      async () =>
-        (
-          await callAdminApi(request, (accessToken) =>
-            apiFetch<Paginated<unknown>>("/careers/admin?page=1&limit=1", { accessToken }),
-          )
-        ).meta.total,
-    ),
-    safeStatusCounts(request, "/careers/admin/applicants"),
+    contentCounts(request),
+    unreadCounts(request),
   ]);
 
   return {
     leads,
     analytics,
     stats: {
-      projects,
-      insights: insightsTotal,
-      services,
-      team,
-      testimonials: testimonialsTotal,
-      submissions: submissions.total,
-      newSubmissions: submissions.unread,
-      estimates: estimates.total,
-      newEstimates: estimates.unread,
-      newAudits: audits.unread,
-      careers,
-      newApplicants: applicants.unread,
+      projects: content?.projects ?? "—",
+      insights: content?.insights ?? "—",
+      services: content?.services ?? "—",
+      team: content?.team ?? "—",
+      testimonials: content?.testimonials ?? "—",
+      careers: content?.careers ?? "—",
+      newSubmissions: unread?.newSubmissions ?? null,
+      newEstimates: unread?.newEstimates ?? null,
+      newAudits: unread?.newAudits ?? null,
+      newApplicants: unread?.newApplicants ?? null,
     },
   };
 }

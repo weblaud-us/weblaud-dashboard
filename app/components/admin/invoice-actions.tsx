@@ -8,7 +8,7 @@ export function InvoiceActions({
   invoice,
   detail = false,
 }: {
-  invoice: Invoice;
+  invoice: Pick<Invoice, "_id" | "number" | "status" | "currency" | "total" | "hasPaymentMethod">;
   detail?: boolean;
 }) {
   const { _id, number, status, currency, total } = invoice;

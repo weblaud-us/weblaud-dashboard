@@ -1,8 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { Comment } from "./types";
 
-const API_BASE_URL = process.env.API_BASE_URL ?? "http://127.0.0.1:4000/api/v1";
+const API_BASE_URL = (process.env.API_BASE_URL ?? "http://127.0.0.1:4000/api/v1").replace(/\/+$/, "");
 const API_ORIGIN = API_BASE_URL.replace(/\/api\/v1\/?$/, "");
+
+// Only the dashboard server can reach loopback. Browser-facing media URLs
+// must keep the public API origin even when both processes share a VPS.
+const localPort = process.env.API_LOOPBACK_PORT?.trim();
+if (localPort && (!/^[1-9]\d{0,4}$/.test(localPort) || Number(localPort) > 65535)) {
+  throw new Error("API_LOOPBACK_PORT must be a port between 1 and 65535");
+}
+const API_REQUEST_BASE = localPort ? `http://127.0.0.1:${localPort}/api/v1` : API_BASE_URL;
 
 /**
  * The visitor behind the request this server is currently handling.
@@ -181,7 +189,7 @@ export async function apiFetchRaw(
 
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
-      return await fetch(`${API_BASE_URL}${path}`, init);
+      return await fetch(`${API_REQUEST_BASE}${path}`, init);
     } catch (err) {
       if (!isRetryableTransportError(err)) throw err;
       lastError = err;

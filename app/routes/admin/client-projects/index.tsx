@@ -4,7 +4,7 @@ import { Link, useSubmit, useNavigation } from "react-router";
 import type { Route } from "./+types/index";
 import { apiFetch, ApiError } from "~/lib/api.server";
 import { callAdminApi } from "~/lib/session.server";
-import type { ClientProject, Organization } from "~/lib/types";
+import type { ClientProject, Organization, ProjectStaffRef } from "~/lib/types";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
@@ -31,9 +31,14 @@ import {
   AlertDialogTrigger,
 } from "~/components/ui/alert-dialog";
 
+type ProjectRow = Pick<ClientProject, "_id" | "name" | "status" | "progress"> & {
+  organization: Pick<Organization, "_id" | "name"> | null;
+  projectManager: Pick<ProjectStaffRef, "_id" | "firstName" | "lastName"> | null;
+};
+
 export async function loader({ request }: Route.LoaderArgs) {
   const projects = await callAdminApi(request, (accessToken) =>
-    apiFetch<ClientProject[]>("/client-projects", { accessToken }),
+    apiFetch<ProjectRow[]>("/client-projects?view=list", { accessToken }),
   );
   return { projects };
 }
@@ -75,8 +80,7 @@ export default function AdminClientProjectsIndex({ loaderData, actionData }: Rou
   const { query, status } = filters;
   const filtered = projects.filter((project) => {
     if (status && status !== project.status) return false;
-    const org = typeof project.organization === "object" ? project.organization : null;
-    const manager = typeof project.projectManager === "object" ? project.projectManager : null;
+    const { organization: org, projectManager: manager } = project;
     return matchesSearch(
       query,
       project.name,
@@ -150,9 +154,7 @@ export default function AdminClientProjectsIndex({ loaderData, actionData }: Rou
                 </TableRow>
               )}
               {filtered.map((project) => {
-                const org = project.organization as Organization;
-                const pm =
-                  typeof project.projectManager === "object" ? project.projectManager : null;
+                const { organization: org, projectManager: pm } = project;
                 return (
                   <TableRow key={project._id} className="border-border">
                     <TableCell mobileLabel="Project">

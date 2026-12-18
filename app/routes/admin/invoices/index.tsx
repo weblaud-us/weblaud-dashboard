@@ -20,9 +20,14 @@ import {
   TableRow,
 } from "~/components/ui/table";
 
+type InvoiceRow = Pick<Invoice, "_id" | "number" | "billToName" | "status" | "total" | "currency"> & {
+  organization: Pick<Organization, "_id" | "name"> | null;
+  project: Pick<ClientProject, "_id" | "name"> | null;
+};
+
 export async function loader({ request }: Route.LoaderArgs) {
   const invoices = await callAdminApi(request, (accessToken) =>
-    apiFetch<Invoice[]>("/invoices", { accessToken }),
+    apiFetch<InvoiceRow[]>("/invoices?view=list", { accessToken }),
   );
   return { invoices };
 }
@@ -79,8 +84,8 @@ export default function AdminInvoicesIndex({ loaderData }: Route.ComponentProps)
         query,
         inv.number,
         inv.billToName,
-        typeof inv.project === "object" ? inv.project?.name : null,
-        typeof inv.organization === "object" ? inv.organization?.name : null,
+        inv.project?.name,
+        inv.organization?.name,
       ),
     );
 
@@ -144,8 +149,7 @@ export default function AdminInvoicesIndex({ loaderData }: Route.ComponentProps)
                 </TableRow>
               )}
               {filtered.map((invoice) => {
-                const org = invoice.organization as Organization;
-                const project = invoice.project as ClientProject;
+                const { organization: org, project } = invoice;
                 return (
                   <TableRow key={invoice._id} className="border-border">
                     <TableCell mobileLabel="Number" className="text-foreground font-medium">

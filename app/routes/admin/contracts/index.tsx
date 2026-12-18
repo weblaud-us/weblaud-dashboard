@@ -21,9 +21,14 @@ import {
   TableRow,
 } from "~/components/ui/table";
 
+type ContractRow = Pick<Contract, "_id" | "title" | "status" | "type"> & {
+  organization: Pick<Organization, "_id" | "name"> | null;
+  recipient?: { email?: string };
+};
+
 export async function loader({ request }: Route.LoaderArgs) {
   const contracts = await callAdminApi(request, (accessToken) =>
-    apiFetch<Contract[]>("/contracts", { accessToken }),
+    apiFetch<ContractRow[]>("/contracts?view=list", { accessToken }),
   );
   return { contracts };
 }
@@ -51,7 +56,7 @@ export async function action({ request }: Route.ActionArgs) {
   }
 }
 
-function RowActions({ contract }: { contract: Contract }) {
+function RowActions({ contract }: { contract: ContractRow }) {
   const terminal = contract.status === "accepted" || contract.status === "void";
 
   return (
@@ -109,8 +114,7 @@ export default function AdminContractsIndex({ loaderData }: Route.ComponentProps
     .filter((item) => !status || item.status === status)
     .filter((c) => {
       if (type && (c.type ?? "contract") !== type) return false;
-      const org = typeof c.organization === "object" ? c.organization : null;
-      return matchesSearch(query, c.title, org?.name, c.recipient?.email);
+      return matchesSearch(query, c.title, c.organization?.name, c.recipient?.email);
     });
 
   return (
@@ -192,7 +196,7 @@ export default function AdminContractsIndex({ loaderData }: Route.ComponentProps
                 </TableRow>
               )}
               {filtered.map((contract) => {
-                const org = contract.organization as Organization | undefined;
+                const org = contract.organization;
                 return (
                   <TableRow key={contract._id} className="border-border">
                     <TableCell mobileLabel="Title">

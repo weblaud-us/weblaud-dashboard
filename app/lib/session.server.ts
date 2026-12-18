@@ -110,6 +110,19 @@ async function runAdminApi<T>(
   }
 }
 
+// Nested loaders share this Request, including redirects from token refresh.
+// Never reuse an authorization decision across navigations or after a save.
+const adminUserByRequest = new WeakMap<Request, Promise<PortalUser>>();
+
+export function requireAdminUser(request: Request): Promise<PortalUser> {
+  let user = adminUserByRequest.get(request);
+  if (!user) {
+    user = loadAdminUser(request);
+    adminUserByRequest.set(request, user);
+  }
+  return user;
+}
+
 /**
  * Loads the logged-in user from the backend and requires role === "admin".
  * Previously this only checked that a token existed (requireAdminEmail),
@@ -119,7 +132,7 @@ async function runAdminApi<T>(
  * when I click People / add a project" bug. Non-admins now get redirected
  * to their actual workspace instead of hitting that wall.
  */
-export async function requireAdminUser(request: Request): Promise<PortalUser> {
+async function loadAdminUser(request: Request): Promise<PortalUser> {
   const session = await getSession(request);
   if (!session.get("accessToken")) {
     throw redirect("/cpadmin/login");
