@@ -166,7 +166,10 @@ export function EmploymentPanel({
         ))}
         <div className="section stack">
           <b>{person.isPartner ? "Partner" : "No partner access"}</b>
-          <small>Partners can edit company Finance, review team hours and record payments.</small>
+          <small>
+            Partners can view Finance and published reports and review team hours. Only partner
+            admins can edit Finance, publish reports or record and reverse payroll payments.
+          </small>
           {canGrant && person.isActive && (
             <partner.Form
               method="post"

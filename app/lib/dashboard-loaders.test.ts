@@ -18,11 +18,17 @@ const replies: Record<string, unknown> = {
   "/dashboard/admin/content-counts": { projects: 4, careers: 0, team: null },
   "/portal/notifications": [],
   "/timesheets/team/pending": { count: 7 },
+  "/finance/reports": {
+    items: [
+      { month: "2026-11", version: 0, publishedAt: null, hasDraft: true },
+      { month: "2026-10", version: 2, publishedAt: "2026-11-01T00:00:00Z", blocked: 3 },
+    ],
+  },
 };
 
 beforeEach(() => {
   calls.length = 0;
-  replies["/users/me"] = { role: "admin", isPartner: true };
+  replies["/users/me"] = { role: "admin", isPartner: true, isActive: true };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -57,7 +63,7 @@ describe("dashboard loaders", () => {
     ]);
   });
 
-  it("loads the admin home and layout with six API calls and rechecks on the next request", async () => {
+  it("loads the partner admin home with one report lookup and rechecks on the next request", async () => {
     const cookie = await createAdminSession(tokens, "admin@example.test");
     const request = requestFor("/cpadmin", cookie);
     const [shell, page] = await Promise.all([
@@ -69,17 +75,30 @@ describe("dashboard loaders", () => {
       "/analytics/overview",
       "/dashboard/admin/content-counts",
       "/dashboard/admin/unread",
+      "/finance/reports",
       "/leads/admin/summary",
       "/users/me",
       "/work/me",
     ]);
     expect(shell.leadBadges["/cpadmin/contact-submissions"]).toBe(3);
+    expect(page.reports).toEqual([
+      { month: "2026-10", version: 2, publishedAt: "2026-11-01T00:00:00Z" },
+    ]);
     expect(page.stats).toMatchObject({ projects: 4, careers: 0, team: "—", newSubmissions: 3 });
     calls.length = 0;
     await layout({ request: requestFor("/cpadmin/people", cookie) } as Parameters<
       typeof layout
     >[0]);
     expect(calls.sort()).toEqual(["/dashboard/admin/unread", "/users/me", "/work/me"]);
+  });
+
+  it("never looks up reports on an ordinary admin's dashboard", async () => {
+    replies["/users/me"] = { role: "admin", isActive: true, isPartner: false };
+    const cookie = await createAdminSession(tokens, "admin@example.test");
+    const request = requestFor("/cpadmin", cookie);
+    const page = await home({ request } as Parameters<typeof home>[0]);
+    expect(page.reports).toBeUndefined();
+    expect(calls).not.toContain("/finance/reports");
   });
 
   it("only asks for the pending badge for partners and keeps work data out of client requests", async () => {

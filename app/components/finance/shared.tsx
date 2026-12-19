@@ -53,7 +53,7 @@ export function Figure({
   return (
     <div className="rounded-xl border border-border bg-card shadow-surface p-4 min-w-0">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-2 text-xl font-semibold text-foreground tracking-tight">{formatBdt(value.bdt)}</p>
+      <p className="mt-2 text-xl font-semibold text-foreground tracking-tight">{formatBdt(value.bdt, {exact:true})}</p>
       <p className="text-sm text-muted-foreground">{formatUsd(value.usd)}</p>
       {detail && <div className="mt-2 text-xs text-muted-foreground leading-relaxed">{detail}</div>}
     </div>

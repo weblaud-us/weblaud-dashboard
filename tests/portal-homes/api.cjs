@@ -1,5 +1,6 @@
 // Loopback fixtures for the built dashboard. No database, mail, or external API calls.
 const http = require("node:http");
+const finance = require("./finance.cjs");
 const id = "a".repeat(24),
   second = "b".repeat(24),
   org = { _id: "c".repeat(24), name: "Northwind Studio" };
@@ -99,17 +100,21 @@ const server = http.createServer(async (req, res) => {
     approved.delete(account);
     corrected.delete(account);
     writes.set(account, 0);
-    return reply({ accessToken: account, refreshToken: "sample-only" });
+    return reply({
+      accessToken: account,
+      refreshToken: "sample-only",
+      user: { role: account === "owner" ? "admin" : "employee" },
+    });
   }
   const account = req.headers.authorization?.split(" ")[1] || "";
   const sample = account.replace(/^legacy-/, "");
-  const role = ["client", "viewer", "empty", "failure", "long"].includes(sample)
+  const role = sample === "owner" ? "admin" : ["client", "viewer", "empty", "failure", "long"].includes(sample)
     ? "user"
     : ["admin", "manager"].includes(sample)
       ? sample
       : "employee";
   const employee = role === "employee",
-    partner = sample === "partner" && !revoked,
+    partner = ["owner", "partner"].includes(sample) && !revoked,
     remote = !["onsite", "former", "setup"].includes(sample);
   const kind = sample === "setup" ? null : remote ? "remote" : "onsite";
   const roles = {
@@ -129,6 +134,8 @@ const server = http.createServer(async (req, res) => {
     return reply({ ok: true });
   }
   if (path === "/users/me") return reply(roles);
+  if (path.startsWith("/finance/"))
+    return finance({ path, url, req, res, partner, role, body, reply });
   const admins = [{ id: "d".repeat(24), name: "Sara Khan", role: "admin" }];
   if (path.startsWith("/work/services/")) {
     if (req.method === "POST") return reply({ ok: true });

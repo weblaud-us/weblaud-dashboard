@@ -58,8 +58,7 @@ export async function action({ request }: Route.ActionArgs) {
   if (intent === "create") return answer(createEntry(request, form));
   if (intent === "set-rate") {
     const defaultRate = readNumber(form.get("defaultRate"));
-    if (!(defaultRate > 0))
-      return answer(refused("Enter how many BDT one USD costs, such as 123."));
+    if (!(defaultRate > 0)) return answer(refused("Enter how many BDT one USD costs, such as 123."));
     return answer(writeFinance(request, "PATCH", "/settings", { defaultRate }));
   }
   return answer(refused("Unknown action."));
@@ -75,9 +74,12 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
   const [isEditingRate, setIsEditingRate] = useState(false);
 
   const show = params.get("show") ?? "";
+  const [from, setFrom] = useState(params.get("from") ?? "");
+  useEffect(() => setFrom(params.get("from") ?? ""), [params]);
   const isFiltered = ENTRY_FILTERS.some((name) => params.get(name)?.trim());
   // Only filled-in filters go in the URL, and a new filter starts at page 1.
   const apply = (form: HTMLFormElement) => {
+    if (!form.reportValidity()) return;
     const next = new URLSearchParams();
     for (const [name, value] of new FormData(form)) {
       if (String(value).trim()) next.set(name, String(value).trim());
@@ -95,8 +97,7 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
           {canEdit && settings.defaultRate ? (
             <>
               New entries start at{" "}
-              <span className="text-ink-secondary tabular-nums">{settings.defaultRate} BDT per USD</span>
-              .{" "}
+              <span className="text-ink-secondary tabular-nums">{settings.defaultRate} BDT per USD</span>.{" "}
               <button
                 type="button"
                 onClick={() => setIsEditingRate(true)}
@@ -112,7 +113,7 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
         <div className="flex flex-wrap gap-2">
           <a
             href={`${base}/export${exportQuery ? `?${exportQuery}` : ""}`}
-            className={cn(buttonVariants({ variant: "outline", size: "sm" }),"min-h-11 sm:min-h-8")}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "min-h-11 sm:min-h-8")}
             download
           >
             <Download className="size-3.5" />
@@ -127,7 +128,17 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
         </div>
       </div>
 
+      {show === "review" && (
+        <div className="rounded-lg border border-amber-400/25 bg-amber-400/5 p-4 text-sm">
+          <h2 className="font-medium">Entries needing review</h2>
+          <p className="mt-1 text-muted-foreground">
+            {canEdit ? "Open a transaction to assign its month or verify the payer. " : ""}Unresolved records
+            prevent publication of affected monthly reports.
+          </p>
+        </div>
+      )}
       <Form
+        key={params.toString()}
         method="get"
         role="search"
         aria-label="Filter transactions"
@@ -147,7 +158,7 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
           <Input
             name="q"
             type="search"
-            aria-label="Search descriptions and notes"
+            aria-label="Search descriptions, clients and notes"
             placeholder="Search…"
             defaultValue={params.get("q") ?? ""}
             key={params.get("q") ?? ""}
@@ -198,12 +209,34 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
           empty="Current entries"
           className="col-span-2 lg:col-span-1"
         >
+          <option value="review">Needs review</option>
           <option value="undated">Without a date</option>
           <option value="deleted">Deleted</option>
         </FilterSelect>
-        <button type="submit" className="sr-only">
-          Search
-        </button>
+        <div className="col-span-full flex flex-wrap items-end gap-3">
+          <label className="min-w-0 text-xs text-muted-foreground">
+            From
+            <Input
+              type="date"
+              name="from"
+              onChange={(event) => setFrom(event.target.value)}
+              className="mt-1"
+              defaultValue={params.get("from") ?? ""}
+            />
+          </label>
+          <label className="min-w-0 text-xs text-muted-foreground">
+            Through
+            <Input type="date" name="to" min={from} className="mt-1" defaultValue={params.get("to") ?? ""} />
+          </label>
+          <Button size="sm" variant="outline" type="submit">
+            Apply filters
+          </Button>
+          {(params.get("from") || params.get("to")) && (
+            <span className="text-xs text-muted-foreground">
+              Month-only records appear for fully included months.
+            </span>
+          )}
+        </div>
       </Form>
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm">
@@ -212,10 +245,7 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
           {isFiltered && (
             <>
               {" · "}
-              <Link
-                to="."
-                className="inline-flex items-center gap-1 text-primary-bright hover:underline"
-              >
+              <Link to="." className="inline-flex items-center gap-1 text-primary-bright hover:underline">
                 <X className="size-3.5" />
                 Clear filters
               </Link>
@@ -247,7 +277,7 @@ export default function FinanceTransactions({ loaderData }: Route.ComponentProps
               isFiltered
                 ? "Try another period or clear the filters."
                 : canEdit
-                  ? "Add the first one, or import the spreadsheet (see DEPLOYMENT.md)."
+                  ? "Choose Add entry to record the first transaction. For a historical migration, import the workbook before adding entries."
                   : "Entries will show here once someone adds them."
             }
           />
@@ -300,17 +330,9 @@ function FilterSelect({
 }
 
 /** A table from md up; a list of cards below, so nothing scrolls sideways on a phone. */
-function EntryRows({
-  entries,
-  base,
-  deleted,
-}: {
-  entries: FinanceEntry[];
-  base: string;
-  deleted: boolean;
-}) {
+function EntryRows({ entries, base, deleted }: { entries: FinanceEntry[]; base: string; deleted: boolean }) {
   const who = (entry: FinanceEntry) =>
-    entry.person?.name ?? (entry.type === "expense" ? "Company" : "—");
+    entry.clientSource || entry.person?.name || (entry.type === "expense" ? "Company" : "—");
   const amount = (entry: FinanceEntry) =>
     `${isMoneyIn(entry.type) ? "+" : "−"}${formatAmount(entry.amount, entry.currency)}`;
 
@@ -319,13 +341,13 @@ function EntryRows({
       <ul className="divide-y divide-border @[800px]:hidden">
         {entries.map((entry) => (
           <li key={entry._id}>
-            <Link
-              to={`${base}/transactions/${entry._id}`}
-              className="block px-4 py-3 hover:bg-muted"
-            >
+            <Link to={`${base}/transactions/${entry._id}`} className="block px-4 py-3 hover:bg-muted">
               <div className="flex items-start justify-between gap-3">
                 <p className="min-w-0 text-sm text-foreground">
                   {entry.description}
+                  {entry.payerReviewRequired && (
+                    <span className="ml-2 text-xs text-warning-ink">Confirm payer</span>
+                  )}
                   {entry.source && <span className="ml-2 text-xs text-primary">Payroll</span>}
                 </p>
                 <p className="max-w-[48%] text-right text-sm tabular-nums text-foreground">{amount(entry)}</p>
@@ -355,10 +377,7 @@ function EntryRows({
         </thead>
         <tbody>
           {entries.map((entry) => (
-            <tr
-              key={entry._id}
-              className="border-b border-border last:border-0 hover:bg-muted"
-            >
+            <tr key={entry._id} className="border-b border-border last:border-0 hover:bg-muted">
               <td className="px-4 py-2.5 whitespace-nowrap text-ink-secondary">{formatWhen(entry)}</td>
               <td className="px-2 py-2.5 max-w-[22rem]">
                 <Link
@@ -366,6 +385,9 @@ function EntryRows({
                   className="text-foreground hover:text-primary-bright transition-colors"
                 >
                   {entry.description}
+                  {entry.payerReviewRequired && (
+                    <span className="ml-2 text-xs text-warning-ink">Confirm payer</span>
+                  )}
                   {entry.source && <span className="ml-2 text-xs text-primary">Payroll</span>}
                 </Link>
                 {(entry.note || (deleted && entry.deleteReason)) && (
@@ -394,15 +416,7 @@ function EntryRows({
   );
 }
 
-function RateDialog({
-  open,
-  rate,
-  onClose,
-}: {
-  open: boolean;
-  rate: number | null;
-  onClose: () => void;
-}) {
+function RateDialog({ open, rate, onClose }: { open: boolean; rate: number | null; onClose: () => void }) {
   const fetcher = useFetcher<typeof action>();
   const isSaving = fetcher.state !== "idle";
   useEffect(() => {
@@ -419,8 +433,8 @@ function RateDialog({
           <DialogHeader>
             <DialogTitle>Exchange rate for new entries</DialogTitle>
             <DialogDescription>
-              New entries start with this rate. Entries already saved keep their own, so their
-              totals don't move.
+              New entries start with this rate. Entries already saved keep their own, so their totals don't
+              move.
             </DialogDescription>
           </DialogHeader>
           <input type="hidden" name="intent" value="set-rate" />

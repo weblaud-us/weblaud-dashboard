@@ -30,15 +30,18 @@ export default function FinanceLayout({ loaderData }: Route.ComponentProps) {
     <div className="max-w-6xl">
       <AdminPageHeader
         title="Finance"
-        description="The company's money, in BDT with USD beside it."
+        description="Company funds, transactions and monthly statements."
         actions={access === "view" ? <Badge variant="secondary">View only</Badge> : undefined}
       />
       <nav aria-label="Finance" className="mb-6">
-        <div className="grid grid-cols-2 sm:inline-flex gap-1 rounded-xl border border-border bg-card shadow-surface p-1">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-card shadow-surface p-1">
           {[
             { to: base, label: "Overview", end: true },
             { to: `${base}/transactions`, label: "Transactions" },
-            { to: `${base}/balances`, label: "Balances" },
+            { to: `${base}/fund`, label: "Company fund" },
+            { to: `${base}/balances`, label: "People & balances" },
+            { to: `${base}/reports`, label: "Monthly reports" },
+            { to: `${base}/settings`, label: "Settings" },
             { to: `${base}/history`, label: "History" },
           ].map((item) => (
             <NavLink

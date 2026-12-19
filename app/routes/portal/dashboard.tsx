@@ -1,4 +1,7 @@
 import { TodayPreview } from "~/components/dashboard/today";
+import { LatestReport } from "~/components/finance/latest-report";
+import { homeReports } from "~/lib/finance-reports.server";
+import type { PublishedReport } from "~/lib/finance-reports";
 import { RecordFilters, useAttentionFilter } from "~/components/admin/attention-filter";
 import { matchesSearch, projectStatuses as STATUS_LABEL } from "~/lib/attention";
 import { Link, redirect } from "react-router";
@@ -26,11 +29,14 @@ export async function loader({ request }: Route.LoaderArgs) {
     portalHomeEnabled(user) &&
     url.pathname.replace(/\/$/, "") === "/portal";
   if (home && url.searchParams.has("status")) throw redirect("/portal/projects" + url.search);
-  const projects = home
-    ? await optionalHomeSource<ClientProject[]>(request, "/portal/projects")
-    : await callPortalApi(request, (accessToken) =>
-        apiFetch<ClientProject[]>("/portal/projects", { accessToken }),
-      );
+  const [projects, reports] = await Promise.all([
+    home
+      ? optionalHomeSource<ClientProject[]>(request, "/portal/projects")
+      : callPortalApi(request, (accessToken) =>
+          apiFetch<ClientProject[]>("/portal/projects", { accessToken }),
+        ),
+    homeReports(request, user),
+  ]);
   if (!projects) return { kind: "unavailable" as const, homeAlerts: null };
   if (home) {
     const overview = await loadClientHome(request, projects, url.searchParams.get("project") || "");
@@ -41,7 +47,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       homeAlerts: overview.page?.globalAlerts ?? overview.page?.alerts ?? null,
     };
   }
-  return { kind: "projects" as const, user, projects };
+  return { kind: "projects" as const, user, projects, reports };
 }
 
 const STATUS_VARIANT: Record<
@@ -72,11 +78,13 @@ export default function PortalDashboard({ loaderData }: Route.ComponentProps) {
   return loaderData.kind === "home" ? (
     <ClientHome data={loaderData.overview} firstName={loaderData.firstName} />
   ) : (
-    <ProjectList user={loaderData.user} projects={loaderData.projects} />
+    <ProjectList user={loaderData.user} projects={loaderData.projects} reports={loaderData.reports} />
   );
 }
 
-function ProjectList({ user, projects }: { user: PortalUser; projects: ClientProject[] }) {
+function ProjectList({ user, projects, reports }: {
+  user: PortalUser; projects: ClientProject[]; reports: PublishedReport[] | null | undefined;
+}) {
   const isStaff = user.role === "admin" || user.role === "manager";
 
   const filters = useAttentionFilter("projects");
@@ -111,6 +119,11 @@ function ProjectList({ user, projects }: { user: PortalUser; projects: ClientPro
           ) : undefined
         }
       />
+      {reports !== undefined && (
+        <div className="mb-6">
+          <LatestReport items={reports} base="/portal/finance" />
+        </div>
+      )}
       <div className="mb-6">
         <TodayPreview />
       </div>

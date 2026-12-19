@@ -44,7 +44,8 @@ process.on("SIGINT", () => process.exit(130));
         }
       });
     });
-    const test = spawn(process.execPath, ["tests/portal-homes/browser.cjs"], {
+    const suite = process.argv.includes("--finance") ? "finance-browser" : "browser";
+    const test = spawn(process.execPath, [`tests/portal-homes/${suite}.cjs`], {
       stdio: "inherit",
       windowsHide: true,
     });

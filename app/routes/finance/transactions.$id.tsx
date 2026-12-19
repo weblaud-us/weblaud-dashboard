@@ -107,12 +107,11 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
       </span>,
     ],
   ];
+  if (entry.importSource) rows.push(["Workbook row", entry.importSource]);
+  if (entry.clientSource) rows.push(["Client / source", entry.clientSource]);
   if (entry.category) rows.push(["Category", entry.category]);
   if (personLabel)
-    rows.push([
-      personLabel,
-      entry.person?.name ?? (entry.type === "expense" ? "The company" : "—"),
-    ]);
+    rows.push([personLabel, entry.person?.name ?? (entry.type === "expense" ? "The company" : "—")]);
   if (entry.note) rows.push(["Note", <span className="whitespace-pre-wrap">{entry.note}</span>]);
 
   return (
@@ -134,19 +133,11 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
                 </restore.Form>
               ) : (
                 <>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setForm({ kind: "edit", entry })}
-                  >
+                  <Button size="sm" variant="outline" onClick={() => setForm({ kind: "edit", entry })}>
                     <Pencil className="size-3.5" />
                     Edit
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setForm({ kind: "duplicate", entry })}
-                  >
+                  <Button size="sm" variant="outline" onClick={() => setForm({ kind: "duplicate", entry })}>
                     <Copy className="size-3.5" />
                     Duplicate
                   </Button>
@@ -161,8 +152,25 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
         }
       />
 
+      {!isDeleted && (!entry.month || entry.payerReviewRequired) && (
+        <div className="rounded-lg border border-amber-400/30 p-4 text-sm text-warning-ink">
+          {entry.month ? "The spreadsheet inferred the payer." : "This entry has no reporting month."}{" "}
+          {canEdit && (
+            <button
+              type="button"
+              className="font-medium underline"
+              onClick={() => setForm({ kind: "edit", entry })}
+            >
+              {entry.month ? "Check and confirm payer" : "Assign month"}
+            </button>
+          )}
+        </div>
+      )}
       {entry.source && (
-        <a className="text-primary" href={base + "/payroll?month=" + entry.source.month}>
+        <a
+          className="text-primary"
+          href={base.replace(/\/finance$/, "") + "/payroll?month=" + entry.source.month}
+        >
           Recorded by Payroll · {entry.source.month} →
         </a>
       )}
@@ -171,8 +179,8 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
           role="status"
           className="rounded-lg border border-red-400/25 bg-red-400/[0.06] p-3 text-sm text-ink-secondary"
         >
-          Deleted by {entry.deletedBy?.name ?? "someone"} on{" "}
-          <LocalTime value={entry.deletedAt!} withTime />. It counts in no total.
+          Deleted by {entry.deletedBy?.name ?? "someone"} on <LocalTime value={entry.deletedAt!} withTime />.
+          It counts in no total.
           {entry.deleteReason && (
             <>
               {" "}
@@ -197,17 +205,14 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
             {entry.updatedAt !== entry.createdAt && (
               <>
                 {" "}
-                · last changed by {entry.updatedBy.name} on{" "}
-                <LocalTime value={entry.updatedAt} withTime />
+                · last changed by {entry.updatedBy.name} on <LocalTime value={entry.updatedAt} withTime />
               </>
             )}
           </p>
         </section>
 
         <section className="rounded-xl border border-border bg-card shadow-surface">
-          <h2 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">
-            History
-          </h2>
+          <h2 className="border-b border-border px-4 py-3 text-sm font-medium text-foreground">History</h2>
           {history.length === 0 ? (
             <p className="px-4 py-6 text-sm text-muted-foreground">Nothing recorded.</p>
           ) : (
@@ -217,22 +222,12 @@ export default function FinanceEntryPage({ loaderData }: Route.ComponentProps) {
       </div>
 
       {canEdit && <EntryFormDialog mode={form} settings={settings} onClose={() => setForm(null)} />}
-      {canEdit && (
-        <DeleteDialog open={isDeleting} entry={entry} onClose={() => setIsDeleting(false)} />
-      )}
+      {canEdit && <DeleteDialog open={isDeleting} entry={entry} onClose={() => setIsDeleting(false)} />}
     </div>
   );
 }
 
-function DeleteDialog({
-  open,
-  entry,
-  onClose,
-}: {
-  open: boolean;
-  entry: FinanceEntry;
-  onClose: () => void;
-}) {
+function DeleteDialog({ open, entry, onClose }: { open: boolean; entry: FinanceEntry; onClose: () => void }) {
   const fetcher = useFetcher<typeof action>();
   const isSaving = fetcher.state !== "idle";
   useEffect(() => {
@@ -249,8 +244,8 @@ function DeleteDialog({
           <DialogHeader>
             <DialogTitle>Delete this entry?</DialogTitle>
             <DialogDescription>
-              It leaves every total, but nothing is erased: it stays in the history and anyone who
-              can edit can restore it.
+              It leaves every total, but nothing is erased: it stays in the history and anyone who can edit
+              can restore it.
             </DialogDescription>
           </DialogHeader>
           <input type="hidden" name="intent" value="delete" />

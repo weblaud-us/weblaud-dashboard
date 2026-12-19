@@ -1,4 +1,6 @@
 import { redirect } from "react-router";
+import { LatestReport } from "~/components/finance/latest-report";
+import { homeReports } from "~/lib/finance-reports.server";
 import {
   BriefcaseBusiness,
   CalendarCheck2,
@@ -37,7 +39,7 @@ import type { Route } from "./+types/home";
 export async function loader({ request }: Route.LoaderArgs) {
   const user = await requirePortalUser(request);
   if (user.role !== "employee") throw redirect("/portal");
-  const [work, page] = await Promise.all([
+  const [work, page, reports] = await Promise.all([
     context(request).catch((error) => {
       if (error instanceof Response) throw error;
       return null;
@@ -46,6 +48,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       request,
       "/work/today?area=portal&home=1&limit=1",
     ),
+    homeReports(request, user),
   ]);
   const home = page?.home;
   const missing = page?.unavailable.slice() ?? [];
@@ -61,6 +64,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     summary: home?.hours,
     pay: home?.pay,
     company: partner ? home?.company : undefined,
+    reports,
     partner,
     missing,
     homeAlerts: page?.alerts ?? null,
@@ -335,6 +339,7 @@ export default function EmployeeHome({ loaderData: home }: Route.ComponentProps)
         {kind === "remote" && <HoursPanel home={home} />}
         <MyPay home={home} />
       </div>
+      {partner && <LatestReport items={home.reports} base="/portal/finance" />}
       {partner && (
         <HomePanel title="Company" icon={BriefcaseBusiness}>
           <div className="divide-y">

@@ -203,15 +203,29 @@ describe("readFinance", () => {
 
 describe("requireFinanceUser", () => {
   const user = (role: string, financeAccess?: string) =>
-    ({ _id: "u", role, financeAccess }) as never;
+    ({ _id: "u", role, financeAccess, isActive: true }) as never;
 
   it("ignores legacy grants and allows eligible partners", async () => {
     vi.mocked(requirePortalUser).mockResolvedValue(user("manager", "view"));
     expect((await requireFinanceUser(page("/portal/finance"))).access).toBe("none");
-    vi.mocked(requirePortalUser).mockResolvedValue({ role: "employee", isPartner: true } as never);
-    expect((await requireFinanceUser(page("/portal/finance"))).access).toBe("edit");
+    for (const role of ["employee", "manager"]) {
+      vi.mocked(requirePortalUser).mockResolvedValue({
+        role, isPartner: true, isActive: true, financeAccess: "edit",
+      } as never);
+      expect((await requireFinanceUser(page("/portal/finance"))).access).toBe("view");
+    }
     vi.mocked(requireAdminUser).mockResolvedValue(user("admin"));
     expect((await requireFinanceUser(page("/cpadmin/finance"))).access).toBe("none");
+  });
+
+  it("limits editing to active partner admins in either workspace", async () => {
+    for (const isActive of [true, false]) {
+      const admin = { role: "admin", isActive, isPartner: true, financeAccess: "none" } as never;
+      vi.mocked(requireAdminUser).mockResolvedValue(admin);
+      vi.mocked(requirePortalUser).mockResolvedValue(admin);
+      for (const path of ["/cpadmin/finance", "/portal/finance"])
+        expect((await requireFinanceUser(page(path))).access).toBe(isActive ? "edit" : "none");
+    }
   });
 
   it("never gives a client access, whatever the record says", async () => {

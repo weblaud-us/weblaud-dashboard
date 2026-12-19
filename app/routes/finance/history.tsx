@@ -14,7 +14,9 @@ import { Select } from "~/components/ui/select";
 const SUBJECTS: Array<[HistorySubject, string]> = [
   ["entry", "Entries"],
   ["person", "People"],
-  ["settings", "Exchange rate"],
+  ["settings", "Settings"],
+  ["obligation", "Fund items"],
+  ["report", "Monthly reports"],
   ["access", "Who has access"],
 ];
 

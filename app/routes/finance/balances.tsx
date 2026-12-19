@@ -64,7 +64,8 @@ const COLUMNS: Array<{ key: keyof PersonBalance; label: string; hint: string }> 
   },
   { key: "paidBack", label: "Paid back", hint: "What the company has returned" },
   { key: "owed", label: "Still owed", hint: "Paid for the company, less paid back" },
-  { key: "takenOut", label: "Taken out", hint: "Profit withdrawals and payments for work" },
+  { key: "withdrawn", label: "Profit drawn", hint: "Profit withdrawals" },
+  { key: "paidForWork", label: "Work payments", hint: "Payments for work" },
 ];
 
 const isZero = (m: Money) => Math.abs(m.bdt) < 0.5 && Math.abs(m.usd) < 0.005;
@@ -84,7 +85,9 @@ export default function FinanceBalances({ loaderData }: Route.ComponentProps) {
   const reported: Partial<Record<keyof PersonBalance, Money>> = {
     contributed: report.now.contributions,
     owed: report.now.owed,
-    takenOut: report.now.takenOut,
+    withdrawn: report.now.withdrawals,
+    paidForWork: report.now.payouts,
+    paidBack: report.now.reimbursements,
   };
   const total = (key: keyof PersonBalance) =>
     reported[key] ??
@@ -241,7 +244,7 @@ export default function FinanceBalances({ loaderData }: Route.ComponentProps) {
               <td className="px-3 py-3 text-right">
                 <MoneyText value={report.paidByCompany} stacked />
               </td>
-              <td className="px-3 py-3 text-right text-muted-foreground" colSpan={3}>
+              <td className="px-3 py-3 text-right text-muted-foreground" colSpan={4}>
                 —
               </td>
               {canEdit && <td />}

@@ -163,13 +163,15 @@ pnpm import:finance:local "..\WEBLAUD_LLC_v17.xlsx"            # dry run: compar
 pnpm import:finance:local "..\WEBLAUD_LLC_v17.xlsx" --apply    # writes, once
 ```
 
-- [ ] As `admin@…`, open **Company → Finance**. It explains that you have no access: nobody does, admins included, until it is given.
-- [ ] On **People**, edit `admin@…` and set **Finance access** to *Can edit*; set `pm@…` to *Can view*. A client's edit dialog has no such choice.
-- [ ] Overview's balance is the same as the sheet's Fund balance. "Should be in hand" is the balance plus what the company owes people.
+- [ ] For an older import, use the original workbook with `pnpm import:finance:local "..\WEBLAUD_LLC_v17.xlsx" --upgrade-import`. After verifying all original rows, repeat with `--apply`. Additional transactions remain in the ledger.
+- [ ] Use an active partner admin from the local roster. See the Finance rollout in the backend deployment guide for first-time setup. On **People**, designate a separate active employee or manager as a partner for read-only testing.
+- [ ] Overview’s available balance matches the workbook adjusted for any additional transactions. Expected cash in hand equals available balance plus outstanding reimbursements.
+- [ ] Check **Company fund** for open contributions, historical advances and linked payments. Verify **Transactions → Needs review** flags missing months and inferred payers.
+- [ ] After restarting the local API, open **Monthly reports**. Verify that unresolved records block release. Use synthetic data to test publication, revisions and downloads without publishing real financial records.
 - [ ] Add an expense, edit its amount, delete it (a reason is required), then restore it. Its page lists all four changes, and **History** lists them too.
 - [ ] **Export CSV** downloads the entries the filters show.
-- [ ] As `pm@…` in the portal: **Finance** is in the menu, every tab opens, and there is no Add, Edit or Delete.
-- [ ] Set `pm@…` back to *None*. Their next click on Finance says they have no access, and the menu item is gone.
+- [ ] As an employee or manager partner, inspect the live books, published versions and PDFs. Verify there are no edit actions, payroll posting controls or drafts.
+- [ ] Remove the test account’s partnership. Their next Finance request should fail and the menu item should disappear.
 - [ ] As `client@…` or `unassigned@…`: no Finance in the menu, and `/portal/finance` says they have no access.
 
 ### When you're done

@@ -13,8 +13,12 @@ import { Heading, Stats, Feedback, Chip, type Answer } from "./shared";
 import type { Route } from "./+types/payroll";
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const { base } = await workspace(request, true);
-  return { base, ...(await read<PayrollOverview>(request, "/payroll" + selected(request))) };
+  const { base, user } = await workspace(request, true);
+  return {
+    base,
+    ...(await read<PayrollOverview>(request, "/payroll" + selected(request))),
+    canPost: user.isActive && user.role === "admin",
+  };
 }
 export async function action({ request }: ActionFunctionArgs) {
   const f = await request.formData(),
@@ -281,7 +285,8 @@ export default function Payroll({ loaderData: o }: Route.ComponentProps) {
           ["Ready", t.ready, t.blocked + " blocked"],
         ]}
       />
-      {!o.posting && <p className="message warn">Payment recording is paused.</p>}
+      {o.canPost && !o.posting && <p className="message warn">Payment recording is paused.</p>}
+      {!o.canPost && <p className="muted">Only partner admins can record or reverse payments.</p>}
       <section className="panel stack">
         <h2>Salary register</h2>
         {!o.rows.length && <p className="muted">No employment records for this month.</p>}
@@ -323,11 +328,11 @@ export default function Payroll({ loaderData: o }: Route.ComponentProps) {
               {r.blocker === "not-approved" && (
                 <Link to={o.base + "/team-hours/" + r.user._id + "?month=" + o.month}>Review</Link>
               )}
-              {!r.isSelf && o.posting && (r.payment || !r.blocker) && (
+              {!r.isSelf && o.canPost && o.posting && (r.payment || !r.blocker) && (
                 <Pay key={r.calculationRevision} r={r} overview={o} />
               )}
             </div>
-            {r.isSelf && <small>Another partner must handle your payment.</small>}
+            {r.isSelf && o.canPost && <small>Another partner admin must handle your payment.</small>}
             {r.inputsChanged && <small>Using frozen figures from this period.</small>}
             {r.reversals.map((v) => (
               <small key={v.paymentId}>

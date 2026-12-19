@@ -3,7 +3,9 @@ import { projectStatuses as PROJECT_STATUS_LABEL } from "~/lib/attention";
 import { Link, useRevalidator } from "react-router";
 import type { Route } from "./+types/dashboard";
 import { apiFetch, ApiError } from "~/lib/api.server";
-import { callAdminApi } from "~/lib/session.server";
+import { callAdminApi, requireAdminUser } from "~/lib/session.server";
+import { homeReports } from "~/lib/finance-reports.server";
+import { LatestReport } from "~/components/finance/latest-report";
 import type {
   AgingBucket,
   AgingBucketLabel,
@@ -69,14 +71,16 @@ async function safeLeadsSummary(request: Request): Promise<LeadsSummary | null> 
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  const [leads, analytics, content, unread] = await Promise.all([
+  const [leads, analytics, content, unread, reports] = await Promise.all([
     safeLeadsSummary(request),
     safeAnalytics(request),
     contentCounts(request),
     unreadCounts(request),
+    requireAdminUser(request).then((user) => homeReports(request, user)),
   ]);
 
   return {
+    reports,
     leads,
     analytics,
     stats: {
@@ -581,6 +585,11 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
           </Button>
         }
       />
+      {loaderData.reports !== undefined && (
+        <div className="mb-6">
+          <LatestReport items={loaderData.reports} base="/cpadmin/finance" />
+        </div>
+      )}
       {!analytics && <TodayPreview />}
       {analytics ? (
         <>

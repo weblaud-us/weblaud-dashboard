@@ -9,8 +9,7 @@
 
 export type FinanceAccess = "none" | "view" | "edit";
 
-export type EntryType =
-  "income" | "contribution" | "expense" | "withdrawal" | "payout" | "reimbursement";
+export type EntryType = "income" | "contribution" | "expense" | "withdrawal" | "payout" | "reimbursement";
 
 export type Currency = "BDT" | "USD";
 export type PersonKind = "partner" | "worker" | "former";
@@ -34,6 +33,9 @@ interface FinanceBy {
 }
 
 export interface FinanceEntry {
+  clientSource?: string | null;
+  importSource?: string | null;
+  payerReviewRequired?: boolean;
   source?: { kind: "payroll"; payment: string; month: string } | null;
   _id: string;
   type: EntryType;
@@ -60,6 +62,8 @@ export interface FinanceEntry {
 }
 
 export interface Flows {
+  operating: Money;
+  reimbursements: Money;
   clientIncome: Money;
   contributions: Money;
   revenue: Money;
@@ -86,6 +90,8 @@ export interface PersonBalance {
 }
 
 export interface FinanceReport {
+  entryCount: number;
+  reviewCount: number;
   period: string;
   years: string[];
   undated: number;
@@ -116,7 +122,7 @@ export interface EntryList {
 }
 
 export type HistoryAction = "created" | "imported" | "updated" | "deleted" | "restored";
-export type HistorySubject = "entry" | "person" | "settings" | "access";
+export type HistorySubject = "entry" | "person" | "settings" | "access" | "report" | "obligation";
 
 export interface HistoryRow {
   _id: string;
@@ -195,6 +201,8 @@ export const SUBJECT_LABEL: Record<HistorySubject, string> = {
   person: "Person",
   settings: "Settings",
   access: "Access",
+  report: "Monthly report",
+  obligation: "Fund item",
 };
 
 /** Money coming into the company. Everything else goes out. */
@@ -278,6 +286,8 @@ export function readNumber(value: FormDataEntryValue | null): number {
 }
 
 export interface EntryBody {
+  clientSource?: string;
+  confirmPayer?: boolean;
   type: EntryType;
   amount: number;
   currency: Currency;
@@ -319,6 +329,9 @@ export function readEntryForm(form: FormData): { body: EntryBody } | { error: st
     description: String(form.get("description") ?? "").trim(),
     note: String(form.get("note") ?? "").trim(),
   };
+  if (type === "income" && form.has("clientSource"))
+    body.clientSource = String(form.get("clientSource") ?? "").trim();
+  if (form.get("confirmPayer") === "on") body.confirmPayer = true;
   if (date) {
     body.date = date;
     body.monthOnly = monthOnly;
@@ -346,7 +359,7 @@ export function validationMessages(details: unknown): string[] {
 // ----------------------------------------------------------- list filters
 
 /** The transaction filters the API accepts, in the order the filter bar shows them. */
-export const ENTRY_FILTERS = ["q", "type", "category", "person", "period", "show"] as const;
+export const ENTRY_FILTERS = ["q", "type", "category", "person", "period", "show", "from", "to"] as const;
 
 /**
  * The list's query string for the API: only known, non-empty filters, so a
@@ -366,6 +379,16 @@ export function entryQuery(params: URLSearchParams, extra: Record<string, string
 
 /** The fields of an entry snapshot, in the order a change is described. */
 const FIELD_LABEL: Record<string, string> = {
+  clientSource: "Client / source",
+  importSource: "Workbook row",
+  payerReviewRequired: "Payer needs review",
+  extraCategories: "Additional categories",
+  publishedAt: "Published",
+  settledMonth: "Settled in",
+  payments: "Linked payments",
+  settlementNote: "Settlement note",
+  sequence: "Revision",
+  version: "Version",
   type: "Type",
   description: "Description",
   amount: "Amount",

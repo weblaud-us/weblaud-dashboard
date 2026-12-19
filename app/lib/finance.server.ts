@@ -26,7 +26,10 @@ export async function requireFinanceUser(
   const user = isAdminArea(request)
     ? await requireAdminUser(request)
     : await requirePortalUser(request);
-  return { user, access: mayUseCompany(user) ? "edit" : "none" };
+  const access = !user.isActive || !mayUseCompany(user)
+    ? "none"
+    : user.role === "admin" ? "edit" : "view";
+  return { user, access };
 }
 
 /**
@@ -41,7 +44,7 @@ export async function readFinance<T>(request: Request, path: string): Promise<T>
       throw data({ message: err.message }, { status: 403 });
     }
     if (err instanceof ApiError && err.status === 404) {
-      throw data({ message: "That entry doesn't exist." }, { status: 404 });
+      throw data({ message: path.startsWith("/reports") ? "That monthly report does not exist." : "That entry doesn't exist." }, { status: 404 });
     }
     throw err;
   }

@@ -28,7 +28,7 @@ import {
 } from "~/components/ui/dialog";
 
 export type EntryFormMode =
-  | { kind: "add" }
+  | { kind: "add"; type?: EntryType }
   | { kind: "edit"; entry: FinanceEntry }
   | { kind: "duplicate"; entry: FinanceEntry };
 
@@ -63,7 +63,9 @@ export function EntryFormDialog({
   return (
     <Dialog open={mode !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-xl">
-        {mode && <EntryForm key={formKey(mode)} mode={mode} settings={settings} onDone={onClose} action={action} />}
+        {mode && (
+          <EntryForm key={formKey(mode)} mode={mode} settings={settings} onDone={onClose} action={action} />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -86,10 +88,14 @@ function EntryForm({
   const source = mode.kind === "add" ? null : mode.entry;
   const isEdit = mode.kind === "edit";
 
-  const [type, setType] = useState<EntryType>(source?.type ?? "expense");
+  const [type, setType] = useState<EntryType>(
+    source?.type ?? (mode.kind === "add" ? mode.type : null) ?? "expense",
+  );
   const [currency, setCurrency] = useState<Currency>(source?.currency ?? "BDT");
   const [amount, setAmount] = useState(source ? String(source.amount) : "");
-  const [rate, setRate] = useState(String(isEdit ? source!.rate : (settings.defaultRate ?? source?.rate ?? "")));
+  const [rate, setRate] = useState(
+    String(isEdit ? source!.rate : (settings.defaultRate ?? source?.rate ?? "")),
+  );
   // An edit keeps what is known: a day, only a month, or (from the sheet) nothing.
   const [monthOnly, setMonthOnly] = useState(isEdit ? !!source!.month && !source!.date : false);
   const [date, setDate] = useState(isEdit ? (source!.date?.slice(0, 10) ?? "") : today());
@@ -106,7 +112,9 @@ function EntryForm({
   }, [fetcher.state, result, isEdit, onDone]);
 
   const personLabel = PERSON_LABEL[type];
-  const people = settings.people.filter((p) => p.active || p._id === source?.person?._id);
+  const people = settings.people.filter(
+    (p) => p.active || p._id === source?.person?._id || type === "contribution" || type === "reimbursement",
+  );
   const preview = convert(readNumber(amount), currency, readNumber(rate));
   const title = { add: "Add entry", edit: "Edit entry", duplicate: "Duplicate entry" }[mode.kind];
 
@@ -126,7 +134,12 @@ function EntryForm({
 
       <div className="space-y-2">
         <Label htmlFor="entry-type">Type</Label>
-        <Select id="entry-type" name="type" value={type} onChange={(e) => setType(e.target.value as EntryType)}>
+        <Select
+          id="entry-type"
+          name="type"
+          value={type}
+          onChange={(e) => setType(e.target.value as EntryType)}
+        >
           {ENTRY_TYPES.map((t) => (
             <option key={t} value={t}>
               {TYPE_LABEL[t]}
@@ -148,6 +161,18 @@ function EntryForm({
         />
       </div>
 
+      {type === "income" && (
+        <div className="space-y-2">
+          <Label htmlFor="client-source">Client or income source</Label>
+          <Input
+            id="client-source"
+            name="clientSource"
+            maxLength={120}
+            defaultValue={source?.clientSource ?? ""}
+            placeholder="Client, platform or project"
+          />
+        </div>
+      )}
       <div className="grid grid-cols-[1fr_auto] gap-3 sm:grid-cols-[1fr_auto_8rem]">
         <div className="space-y-2">
           <Label htmlFor="entry-amount">Amount</Label>
@@ -232,6 +257,12 @@ function EntryForm({
         )}
       </div>
 
+      {isEdit && source?.payerReviewRequired && (
+        <label className="flex gap-3 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 text-sm text-warning-ink">
+          <input type="checkbox" name="confirmPayer" required className="mt-0.5 size-4 shrink-0" />I checked
+          the payer. The spreadsheet assigned this expense automatically.
+        </label>
+      )}
       {type === "expense" && (
         <div className="space-y-2">
           <Label htmlFor="entry-category">Category</Label>
@@ -267,6 +298,7 @@ function EntryForm({
             {people.map((p) => (
               <option key={p._id} value={p._id}>
                 {p.name}
+                {!p.active && " (inactive)"}
               </option>
             ))}
           </Select>
@@ -280,7 +312,13 @@ function EntryForm({
 
       <div className="space-y-2">
         <Label htmlFor="entry-note">Note</Label>
-        <Textarea id="entry-note" name="note" maxLength={1000} className="h-20" defaultValue={source?.note ?? ""} />
+        <Textarea
+          id="entry-note"
+          name="note"
+          maxLength={1000}
+          className="h-20"
+          defaultValue={source?.note ?? ""}
+        />
       </div>
 
       {result && !result.ok && (

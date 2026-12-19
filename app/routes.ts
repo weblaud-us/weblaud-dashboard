@@ -12,7 +12,11 @@ function financeRoutes(area: "admin" | "portal") {
     index("routes/finance/overview.tsx", id("-overview")),
     route("transactions", "routes/finance/transactions.tsx", id("-transactions")),
     route("transactions/:id", "routes/finance/transactions.$id.tsx", id("-entry")),
+    route("fund", "routes/finance/fund.tsx", id("-fund")),
+    route("settings", "routes/finance/settings.tsx", id("-settings")),
     route("balances", "routes/finance/balances.tsx", id("-balances")),
+    route("reports", "routes/finance/reports.tsx", id("-reports")),
+    route("reports/:month", "routes/finance/report.tsx", id("-report")),
     route("history", "routes/finance/history.tsx", id("-history")),
   ]);
 }
@@ -124,6 +128,7 @@ export default [
   route("cpadmin/contracts/:id/certificate", "routes/admin/contracts.$id.certificate.ts"),
   route("cpadmin/contracts/:id/signed", "routes/admin/contracts.$id.signed.ts"),
   route("cpadmin/finance/export", "routes/finance/export.ts", { id: "admin-finance-export" }),
+  route("cpadmin/finance/reports/:month/pdf", "routes/finance/report-pdf.ts", { id: "admin-finance-report-pdf" }),
 
   // Client/staff portal — the project-management dashboard. Separate cookie
   // session and layout from /cpadmin; see app/lib/portal.server.ts.
@@ -196,6 +201,7 @@ export default [
   route("portal/invoices/:id/payments/:paymentId/receipt", "routes/portal/payment-receipt.ts"),
   route("portal/invoices/:id/pdf", "routes/portal/invoices.$id.pdf.ts"),
   route("portal/finance/export", "routes/finance/export.ts", { id: "portal-finance-export" }),
+  route("portal/finance/reports/:month/pdf", "routes/finance/report-pdf.ts", { id: "portal-finance-report-pdf" }),
   // Public — the "Pay by card" link on an invoice PDF. The token is the only
   // credential. Under /portal so nginx already sends it to this app.
   // Backend: public-payment.controller.ts.
